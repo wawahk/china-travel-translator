@@ -1,1 +1,41 @@
-<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#fce9f2"><title>เที่ยวจีน อุ่นใจ</title><link rel="stylesheet" href="style.css"></head><body><main id="stage"><img id="screen" src="images/01_home.webp" alt=""><div id="hotspots"></div><div id="dialog" class="hidden"><section><button class="close" onclick="closeDialog()">×</button><div id="dialogBody"></div></section></div><input id="photo" type="file" accept="image/*" hidden onchange="readPhoto(this)"></main><script src="app.js"></script></body></html>
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#FDE7EF">
+<title>เที่ยวจีน อุ่นใจ</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="stage">
+  <img id="screen" src="images/01_home.webp" alt="">
+  <div id="hotspots"></div>
+  <section id="conversationView" class="hidden" aria-label="หน้าสนทนา">
+    <header class="chatHeader">
+      <button class="round backButton" onclick="go(0)" aria-label="ย้อนกลับ">‹</button>
+      <div class="headerTitle"><strong>พูดคุย</strong><small>แปลเสียงและข้อความ ไทย ↔ จีนกลาง</small></div>
+      <span class="flowerMark">✿</span>
+    </header>
+    <div class="languageBar">
+      <button id="fromLanguage" class="languageChip" onclick="setSource('th')"><span id="fromFlag">🇹🇭</span><span id="fromName">ไทย</span><span class="tinyChevron">⌄</span></button>
+      <button class="swapButton" onclick="swapSource()" aria-label="สลับภาษา">⇄</button>
+      <button id="toLanguage" class="languageChip" onclick="setSource('zh')"><span id="toFlag">🇨🇳</span><span id="toName">จีนกลาง</span><span class="tinyChevron">⌄</span></button>
+    </div>
+    <div class="chatHint"><span class="hintIcon">🌸</span><div><b>เริ่มพูดคุยได้เลย</b><small>แตะไมค์เพื่อพูด หรือพิมพ์ประโยคด้านล่าง</small></div></div>
+    <div id="chatMessages" class="chatMessages" aria-live="polite">
+      <div id="emptyChat" class="emptyChat"><span class="emptyFlower">✿</span><b>ยังไม่มีข้อความ</b><span>คำแปลจะปรากฏตรงนี้หลังจากคุณพูดหรือพิมพ์</span><div class="quickPhrases"><button onclick="sendPreset('ห้องน้ำอยู่ที่ไหน?')">หาห้องน้ำ</button><button onclick="sendPreset('ช่วยเรียกแท็กซี่ให้หน่อย')">เรียกแท็กซี่</button></div></div>
+    </div>
+    <div id="listenStatus" class="listenStatus">พร้อมใช้งาน</div>
+    <div class="composer">
+      <div class="textComposer"><input id="messageInput" type="text" placeholder="พิมพ์ข้อความที่ต้องการแปล" enterkeyhint="send" onkeydown="if(event.key==='Enter'){event.preventDefault();sendTyped()}"><button class="sendButton" onclick="sendTyped()" aria-label="แปลข้อความ">➤</button></div>
+      <button id="micButton" class="micButton" onclick="listen()" aria-label="พูดเพื่อแปล"><span>🎙</span></button>
+      <small>แตะไมค์เพื่อเริ่มพูด</small>
+    </div>
+  </section>
+  <div id="dialog" class="hidden"><section><button class="close" onclick="closeDialog()">×</button><div id="dialogBody"></div></section></div>
+  <input id="photo" type="file" accept="image/*" hidden onchange="readPhoto(this)">
+</main>
+<script src="app.js"></script>
+</body>
+</html>
