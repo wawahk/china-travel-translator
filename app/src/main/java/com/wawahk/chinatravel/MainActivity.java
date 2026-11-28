@@ -27,6 +27,10 @@ public class MainActivity extends Activity {
  ValueCallback<Uri[]> fileCallback;
  SpeechRecognizer speechRecognizer;
  String pendingLanguage="th";
+ final Map<String,Translator> translatorCache=new HashMap<>();
+ final Set<String> readyPairs=new HashSet<>(),downloadingPairs=new HashSet<>();
+ final Map<String,ArrayList<TranslationRequest>> waitingTranslations=new HashMap<>();
+ static class TranslationRequest { final String text,id; TranslationRequest(String t,String i){text=t;id=i;} }
 
  public void onCreate(Bundle b){
   super.onCreate(b);
@@ -55,16 +59,43 @@ public class MainActivity extends Activity {
    });
   }
   @JavascriptInterface public void translate(String text,String source,String requestId){
+   runOnUiThread(()->translateOnMain(text,source,requestId));
+  }
+  void translateOnMain(String text,String source,String requestId){
    String quick=quickTranslate(text,source);
    if(quick!=null){sendTranslation(quick,null,requestId);return;}
    String from=source.equals("zh")?TranslateLanguage.CHINESE:TranslateLanguage.THAI;
    String to=source.equals("zh")?TranslateLanguage.THAI:TranslateLanguage.CHINESE;
-   Translator translator=Translation.getClient(new TranslatorOptions.Builder().setSourceLanguage(from).setTargetLanguage(to).build());
-   translator.downloadModelIfNeeded(new DownloadConditions.Builder().build())
-    .addOnSuccessListener(v->translator.translate(text)
-     .addOnSuccessListener(out->{sendTranslation(out,null,requestId);translator.close();})
-     .addOnFailureListener(e->{sendTranslation(null,"แปลไม่สำเร็จ กรุณาลองใหม่เมื่อมีอินเทอร์เน็ต",requestId);translator.close();}))
-    .addOnFailureListener(e->{sendTranslation(null,"ดาวน์โหลดโมเดลภาษาไม่สำเร็จ กรุณาเชื่อมต่ออินเทอร์เน็ตแล้วลองใหม่",requestId);translator.close();});
+   String key=from+"->"+to;
+   Translator translator=translatorCache.get(key);
+   if(translator==null){
+    translator=Translation.getClient(new TranslatorOptions.Builder().setSourceLanguage(from).setTargetLanguage(to).build());
+    translatorCache.put(key,translator);
+   }
+   TranslationRequest request=new TranslationRequest(text,requestId);
+   if(readyPairs.contains(key)){runTranslation(translator,request);return;}
+   ArrayList<TranslationRequest> waiting=waitingTranslations.get(key);
+   if(waiting==null){waiting=new ArrayList<>();waitingTranslations.put(key,waiting);}
+   waiting.add(request);
+   if(downloadingPairs.contains(key))return;
+   downloadingPairs.add(key);
+   Translator cached=translator;
+   cached.downloadModelIfNeeded(new DownloadConditions.Builder().build())
+    .addOnSuccessListener(v->{
+     downloadingPairs.remove(key);readyPairs.add(key);
+     ArrayList<TranslationRequest> requests=waitingTranslations.remove(key);
+     if(requests!=null)for(TranslationRequest item:requests)runTranslation(cached,item);
+    })
+    .addOnFailureListener(e->{
+     downloadingPairs.remove(key);
+     ArrayList<TranslationRequest> requests=waitingTranslations.remove(key);
+     if(requests!=null)for(TranslationRequest item:requests)sendTranslation(null,"ดาวน์โหลดโมเดลแปลไม่สำเร็จ ตรวจอินเทอร์เน็ต แล้วลองดาวน์โหลดชุดภาษาในหน้าตั้งค่า",item.id);
+    });
+  }
+  void runTranslation(Translator translator,TranslationRequest request){
+   translator.translate(request.text)
+    .addOnSuccessListener(out->sendTranslation(out,null,request.id))
+    .addOnFailureListener(e->sendTranslation(null,"แปลไม่สำเร็จ กรุณาลองอีกครั้ง",request.id));
   }
   @JavascriptInterface public void downloadModels(){
    String[] langs={TranslateLanguage.THAI,TranslateLanguage.CHINESE};
@@ -165,5 +196,5 @@ public class MainActivity extends Activity {
   if(r==CAMERA){Bitmap b=c==RESULT_OK&&d!=null&&d.getExtras()!=null?(Bitmap)d.getExtras().get("data"):null;if(b!=null)recognizeImage(b);else web.evaluateJavascript("window.onOcrResult('')",null);}
  }
  public void onBackPressed(){if(web!=null)web.evaluateJavascript("window.backPage()",null);}
- protected void onDestroy(){if(speechRecognizer!=null){speechRecognizer.cancel();speechRecognizer.destroy();}if(tts!=null){tts.stop();tts.shutdown();}super.onDestroy();}
+ protected void onDestroy(){if(speechRecognizer!=null){speechRecognizer.cancel();speechRecognizer.destroy();}for(Translator tr:translatorCache.values())tr.close();translatorCache.clear();readyPairs.clear();downloadingPairs.clear();waitingTranslations.clear();if(tts!=null){tts.stop();tts.shutdown();}super.onDestroy();}
 }
