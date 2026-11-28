@@ -7,6 +7,8 @@ import android.os.*;
 import android.speech.RecognizerIntent;
 import android.speech.tts.TextToSpeech;
 import android.webkit.*;
+import android.provider.MediaStore;
+import android.graphics.Bitmap;
 import com.google.mlkit.common.model.DownloadConditions;
 import com.google.mlkit.nl.translate.*;
 import com.google.mlkit.vision.common.InputImage;
@@ -18,7 +20,7 @@ import java.util.*;
 public class MainActivity extends Activity {
  WebView web;
  TextToSpeech tts;
- static final int SPEECH=11,PICK=12;
+ static final int SPEECH=11,PICK=12,CAMERA=13;
  ValueCallback<Uri[]> fileCallback;
 
  public void onCreate(Bundle b){
@@ -58,8 +60,7 @@ public class MainActivity extends Activity {
    String from=source.equals("zh")?TranslateLanguage.CHINESE:TranslateLanguage.THAI;
    String to=source.equals("zh")?TranslateLanguage.THAI:TranslateLanguage.CHINESE;
    Translator translator=Translation.getClient(new TranslatorOptions.Builder().setSourceLanguage(from).setTargetLanguage(to).build());
-   DownloadConditions conditions=new DownloadConditions.Builder().build();
-   translator.downloadModelIfNeeded(conditions)
+   translator.downloadModelIfNeeded(new DownloadConditions.Builder().build())
     .addOnSuccessListener(v->translator.translate(text)
      .addOnSuccessListener(out->{sendTranslation(out,null);translator.close();})
      .addOnFailureListener(e->{sendTranslation(null,"แปลไม่สำเร็จ กรุณาลองใหม่เมื่อมีอินเทอร์เน็ต");translator.close();}))
@@ -74,6 +75,13 @@ public class MainActivity extends Activity {
      .addOnFailureListener(e->{tr.close();web.post(()->web.evaluateJavascript("window.modelStatus('ดาวน์โหลดไม่สำเร็จ กรุณาลองใหม่เมื่อเชื่อมต่ออินเทอร์เน็ต')",null));});
    }
   }
+  @JavascriptInterface public void captureImage(){
+   runOnUiThread(()->{
+    Intent i=new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+    if(i.resolveActivity(getPackageManager())!=null)startActivityForResult(i,CAMERA);
+    else web.evaluateJavascript("window.onOcrResult('')",null);
+   });
+  }
   @JavascriptInterface public void dial(String n){runOnUiThread(()->startActivity(new Intent(Intent.ACTION_DIAL,Uri.parse("tel:"+n))));}
   @JavascriptInterface public void share(String s){runOnUiThread(()->{Intent i=new Intent(Intent.ACTION_SEND);i.setType("text/plain");i.putExtra(Intent.EXTRA_TEXT,s);startActivity(Intent.createChooser(i,"แชร์ที่อยู่"));});}
  }
@@ -83,8 +91,15 @@ public class MainActivity extends Activity {
   runOnUiThread(()->web.evaluateJavascript("window.onTranslationResult("+a+","+b+")",null));
  }
  void recognizeImage(Uri uri){
+  try{recognizeImage(InputImage.fromFilePath(this,uri));}
+  catch(Exception e){web.evaluateJavascript("window.onOcrResult('')",null);}
+ }
+ void recognizeImage(Bitmap bitmap){
+  try{recognizeImage(InputImage.fromBitmap(bitmap,0));}
+  catch(Exception e){web.evaluateJavascript("window.onOcrResult('')",null);}
+ }
+ void recognizeImage(InputImage image){
   try{
-   InputImage image=InputImage.fromFilePath(this,uri);
    TextRecognition.getClient(new ChineseTextRecognizerOptions.Builder().build()).process(image)
     .addOnSuccessListener(result->{
      String text=result.getText();
@@ -94,19 +109,21 @@ public class MainActivity extends Activity {
     .addOnFailureListener(e->runOnUiThread(()->web.evaluateJavascript("window.onOcrResult('')",null)));
   }catch(Exception e){web.evaluateJavascript("window.onOcrResult('')",null);}
  }
-
  protected void onActivityResult(int r,int c,Intent d){
   super.onActivityResult(r,c,d);
   if(r==SPEECH){
    String s="";
    if(c==RESULT_OK&&d!=null){ArrayList<String>a=d.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);if(a!=null&&!a.isEmpty())s=a.get(0);}
-   String x=JSONObject.quote(s);
-   web.evaluateJavascript("window.onSpeechResult("+x+")",null);
+   web.evaluateJavascript("window.onSpeechResult("+JSONObject.quote(s)+")",null);
   }
   if(r==PICK){
    Uri u=c==RESULT_OK&&d!=null?d.getData():null;
    if(u!=null)recognizeImage(u);
    if(fileCallback!=null){fileCallback.onReceiveValue(u==null?null:new Uri[]{u});fileCallback=null;}
+  }
+  if(r==CAMERA){
+   Bitmap image=c==RESULT_OK&&d!=null&&d.getExtras()!=null?(Bitmap)d.getExtras().get("data"):null;
+   if(image!=null)recognizeImage(image);else web.evaluateJavascript("window.onOcrResult('')",null);
   }
  }
  public void onBackPressed(){web.evaluateJavascript("window.backPage()",null);}
