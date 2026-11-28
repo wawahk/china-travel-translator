@@ -25,9 +25,9 @@ function findOfflinePhrase(text,source){
  var compact=normalizePhrase(text);
  function exactOrPolite(key){var k=normalizePhrase(key);return compact===k||compact===k+'ค่ะ'||compact===k+'คะ'||compact===k+'ครับ'||compact===k+'นะคะ'}
  if(source==='th'){
-  if((compact.indexOf('กินเจ')>=0||compact.indexOf('คนกินเจ')>=0)&&(/กินได้ไหม|กินได้หรือเปล่า|กินได้มั้ย/.test(compact))&&(compact.indexOf('อันนี้')>=0||compact.indexOf('จานนี้')>=0||compact.indexOf('เมนูนี้')>=0||compact.indexOf('คนกินเจ')>=0))return ['เมนูนี้คนกินเจกินได้ไหม','我吃斋，这道菜我可以吃吗？','เมนูนี้คนกินเจกินได้ไหมคะ'];
-  if(compact.indexOf('มังสวิรัติ')>=0&&(/กินได้ไหม|กินได้หรือเปล่า|กินได้มั้ย/.test(compact)))return ['ฉันกินมังสวิรัติ','我吃素，这道菜我可以吃吗？','ฉันกินมังสวิรัติ อาหารจานนี้ฉันกินได้ไหมคะ'];
-  if(compact.indexOf('วีแกน')>=0&&(/กินได้ไหม|กินได้หรือเปล่า|กินได้มั้ย/.test(compact)))return ['ฉันกินวีแกน','我吃纯素，这道菜我可以吃吗？','ฉันกินวีแกน อาหารจานนี้ฉันกินได้ไหมคะ'];
+  if((compact.indexOf('กินเจ')>=0||compact.indexOf('คนกินเจ')>=0)&&(/กินได้ไหม|กินได้หรือเปล่า|กินได้มั้ย|กินได้หรือไม่/.test(compact))&&(compact.indexOf('อันนี้')>=0||compact.indexOf('จานนี้')>=0||compact.indexOf('เมนูนี้')>=0||compact.indexOf('คนกินเจ')>=0))return ['เมนูนี้คนกินเจกินได้ไหม','我吃斋，这道菜我可以吃吗？','เมนูนี้คนกินเจกินได้ไหมคะ'];
+  if(compact.indexOf('มังสวิรัติ')>=0&&(/กินได้ไหม|กินได้หรือเปล่า|กินได้มั้ย|กินได้หรือไม่/.test(compact)))return ['ฉันกินมังสวิรัติ','我吃素，这道菜我可以吃吗？','ฉันกินมังสวิรัติ อาหารจานนี้ฉันกินได้ไหมคะ'];
+  if(compact.indexOf('วีแกน')>=0&&(/กินได้ไหม|กินได้หรือเปล่า|กินได้มั้ย|กินได้หรือไม่/.test(compact)))return ['ฉันกินวีแกน','我吃纯素，这道菜我可以吃吗？','ฉันกินวีแกน อาหารจานนี้ฉันกินได้ไหมคะ'];
   if(/อาหารจานนี้.*เจ|จานนี้.*อาหารเจ/.test(compact))return dict.find(function(x){return x[0]==='จานนี้เป็นอาหารเจไหม'});
   if(/มี.*อาหารเจ|มี.*เมนูเจ/.test(compact))return dict.find(function(x){return x[0]==='มีอาหารเจไหม'});
   if(/มี.*มังสวิรัติ/.test(compact))return dict.find(function(x){return x[0]==='มีอาหารมังสวิรัติไหม'});
@@ -42,7 +42,7 @@ function findOfflinePhrase(text,source){
   if(/คิดเงิน|จ่ายเงิน/.test(compact))return dict.find(function(x){return x[0]==='คิดเงิน'});
   return dict.find(function(x){return exactOrPolite(x[0])});
  }
- if((compact.indexOf('我吃斋')>=0||compact.indexOf('斋')>=0)&&compact.indexOf('可以吃')>=0)return ['เมนูนี้คนกินเจกินได้ไหม','我吃斋，这道菜我可以吃吗？','ฉันกินเจค่ะ จานนี้ฉันกินได้ไหมคะ'];
+ if((compact.indexOf('我吃斋')>=0||compact.indexOf('斋')>=0)&&(/可以吃|能吃吗|能不能吃/.test(compact)))return ['เมนูนี้คนกินเจกินได้ไหม','我吃斋，这道菜我可以吃吗？','ฉันกินเจค่ะ จานนี้ฉันกินได้ไหมคะ'];
  if((compact.indexOf('我吃素')>=0||compact.indexOf('素食')>=0)&&compact.indexOf('可以吃')>=0)return ['จานนี้เป็นมังสวิรัติไหม','我吃素，这道菜我可以吃吗？','ฉันกินมังสวิรัติค่ะ จานนี้ฉันกินได้ไหมคะ'];
  if((compact.indexOf('我吃纯素')>=0||compact.indexOf('纯素')>=0)&&compact.indexOf('可以吃')>=0)return ['จานนี้เป็นวีแกนไหม','我吃纯素，这道菜我可以吃吗？','ฉันกินวีแกนค่ะ จานนี้ฉันกินได้ไหมคะ'];
  return dict.find(function(x){return exactOrPolite(x[1])});
