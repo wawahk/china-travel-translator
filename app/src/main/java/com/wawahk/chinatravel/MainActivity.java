@@ -55,6 +55,8 @@ public class MainActivity extends Activity {
    });
   }
   @JavascriptInterface public void translate(String text,String source){
+   String quick=quickTranslate(text,source);
+   if(quick!=null){sendTranslation(quick,null);return;}
    String from=source.equals("zh")?TranslateLanguage.CHINESE:TranslateLanguage.THAI;
    String to=source.equals("zh")?TranslateLanguage.THAI:TranslateLanguage.CHINESE;
    Translator translator=Translation.getClient(new TranslatorOptions.Builder().setSourceLanguage(from).setTargetLanguage(to).build());
@@ -78,6 +80,30 @@ public class MainActivity extends Activity {
   }
   @JavascriptInterface public void dial(String n){runOnUiThread(()->startActivity(new Intent(Intent.ACTION_DIAL,Uri.parse("tel:"+n))));}
   @JavascriptInterface public void share(String s){runOnUiThread(()->{Intent i=new Intent(Intent.ACTION_SEND);i.setType("text/plain");i.putExtra(Intent.EXTRA_TEXT,s);startActivity(Intent.createChooser(i,"แชร์ที่อยู่"));});}
+ }
+
+ 
+ String quickTranslate(String text,String source){
+  String s=text==null?"":text.replaceAll("\\s+","");
+  if("zh".equals(source)){
+   if(s.contains("洗手间")||s.contains("厕所"))return "ห้องน้ำอยู่ที่ไหน";
+   if(s.contains("多少钱")||s.contains("价格"))return "อันนี้ราคาเท่าไหร่";
+   if(s.contains("出租车")||s.contains("打车"))return "ช่วยเรียกแท็กซี่ให้หน่อย";
+   if(s.contains("酒店")||s.contains("宾馆"))return "โรงแรม";
+   if(s.contains("谢谢"))return "ขอบคุณ";
+   if(s.contains("请结账")||s.contains("买单"))return "คิดเงินด้วยค่ะ";
+   if(s.contains("不要辣"))return "ไม่เผ็ด";
+  }else{
+   if(s.contains("ห้องน้ำ")||s.contains("ห้องสุขา")||s.contains("ห้องส้วม")||s.contains("สุขา"))return "你好，请问洗手间怎么走？";
+   if(s.contains("ราคา")||s.contains("เท่าไหร่")||s.contains("กี่บาท"))return "这个多少钱？";
+   if(s.contains("โรงแรม"))return "请带我去这家酒店";
+   if(s.contains("แท็กซี่")||s.contains("เรียกรถ"))return "请帮我叫出租车";
+   if(s.contains("เช็กอิน")||s.contains("เช็คอิน"))return "我要办理入住";
+   if(s.contains("ขอบคุณ"))return "谢谢";
+   if(s.contains("ไม่เผ็ด"))return "不要辣";
+   if(s.contains("คิดเงิน")||s.contains("จ่ายเงิน"))return "请结账";
+  }
+  return null;
  }
 
  void startSpeechRecognition(){
