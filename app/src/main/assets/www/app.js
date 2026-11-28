@@ -18,7 +18,7 @@ var chatLog=[],pendingMessage=null;
 function setSource(lang){sourceLang=lang;var from=document.getElementById('fromName'),to=document.getElementById('toName'),ff=document.getElementById('fromFlag'),tf=document.getElementById('toFlag');if(from){from.textContent=lang==='th'?'ไทย':'จีนกลาง';to.textContent=lang==='th'?'จีนกลาง':'ไทย';ff.textContent=lang==='th'?'🇹🇭':'🇨🇳';tf.textContent=lang==='th'?'🇨🇳':'🇹🇭'}}
 function swapSource(){setSource(sourceLang==='th'?'zh':'th')}
 function listen(){var s=document.getElementById('listenStatus'),b=document.getElementById('micButton');if(s){s.textContent='กำลังเตรียมไมโครโฟน…';s.classList.add('active')}if(b)b.classList.add('recording');App.listen(sourceLang)}
-function sendTyped(){var input=document.getElementById('messageInput'),value=input.value.trim();if(!value)return;input.value='';sendText(value)}
+function sendTyped(){var input=document.getElementById('messageInput'),value=input.value.trim();if(!value)return;input.value='';input.blur();try{if(window.App&&typeof App.hideKeyboard==='function')App.hideKeyboard()}catch(e){}sendText(value)}
 function sendPreset(text){setSource('th');sendText(text)}
 function normalizePhrase(text){return String(text||'').normalize('NFC').toLowerCase().replace(/[\s\u200B-\u200D\uFEFF\u00A0.,!?;:，。！？、…“”‘’（）()\[\]{}]/g,'')}
 function findOfflinePhrase(text,source){

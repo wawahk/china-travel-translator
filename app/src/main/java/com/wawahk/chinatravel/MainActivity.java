@@ -58,6 +58,14 @@ public class MainActivity extends Activity {
     else startSpeechRecognition();
    });
   }
+  @JavascriptInterface public void hideKeyboard(){
+   runOnUiThread(()->{
+    if(web==null)return;
+    web.clearFocus();
+    android.view.inputmethod.InputMethodManager imm=(android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE);
+    if(imm!=null)imm.hideSoftInputFromWindow(web.getWindowToken(),0);
+   });
+  }
   @JavascriptInterface public void translate(String text,String source,String requestId){
    runOnUiThread(()->translateOnMain(text,source,requestId));
   }
