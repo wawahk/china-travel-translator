@@ -5,7 +5,7 @@ function go(n){page=n;document.getElementById('screen').src='images/'+imgs[n]+'.
 function draw(){var h=document.getElementById('hotspots');h.innerHTML='';if(page===0){hit(3,57,47,15,function(){go(1)});hit(50,57,47,15,function(){go(2)});hit(3,73,47,15,function(){go(3)});hit(50,73,47,15,function(){go(6)});hit(25,91,25,8,function(){go(5)});hit(72,91,25,8,function(){go(7)})}
 if(page>0)hit(1,3,15,8,backPage);
 if(page===1){hit(27,70,47,16,listen);hit(20,90,60,8,listen);hit(82,48,13,10,function(){showTranslation('请问洗手间在哪里？','ขอถามหน่อยค่ะ ห้องน้ำอยู่ที่ไหน?')});hit(4,14,43,7,function(){sourceLang='th';toast('เลือกภาษาไทยเป็นภาษาต้นทาง')});hit(52,14,44,7,function(){sourceLang='zh';toast('เลือกภาษาจีนเป็นภาษาต้นทาง')})}
-if(page===2){hit(2,88,30,10,chooseImage);hit(65,88,32,10,chooseImage);hit(36,87,28,12,chooseImage)}
+if(page===2){hit(2,88,30,10,function(){App.captureImage()});hit(65,88,32,10,chooseImage);hit(36,87,28,12,function(){App.captureImage()})}
 if(page===3){hit(3,18,94,10,searchPhrases);hit(4,24,92,13,showPhraseList);hit(5,39,90,18,showPhraseList);hit(5,58,90,18,showPhraseList);hit(5,77,90,18,showPhraseList)}
 if(page===4){hit(15,36,70,9,editPlaces);hit(25,56,68,14,function(){sharePlace('โรงแรม')});hit(25,73,68,14,function(){sharePlace('สนามบิน')});hit(25,89,68,10,function(){sharePlace('จุดนัดพบ')})}
 if(page===5){hit(14,93,72,7,function(){history=[];localStorage.history='[]';dialog('<h2>ล้างประวัติแล้ว</h2>')});hit(10,24,80,68,showHistory)}
