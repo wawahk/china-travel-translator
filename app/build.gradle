@@ -19,8 +19,9 @@ android {
         applicationId 'com.wawahk.chinatravel.v121'
         minSdk 23
         targetSdk 35
-        versionCode 3
-        versionName '1.2.3'
+        ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
+        versionCode 4
+        versionName '1.2.4'
     }
 }
 
