@@ -1,1 +1,47 @@
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#fce9f2;font-family:system-ui,"Noto Sans Thai",sans-serif}#stage{position:relative;width:min(100vw,41.992vh);height:min(100vh,238.14vw);margin:auto;top:50%;transform:translateY(-50%);overflow:hidden}#screen{width:100%;height:100%;object-fit:fill;display:block}#hotspots{position:absolute;inset:0}.hit{position:absolute;background:transparent;border:0;border-radius:22px}.hidden{display:none!important}#dialog{position:absolute;inset:0;background:#552d4438;display:grid;place-items:center;padding:5%}#dialog section{position:relative;width:100%;max-height:88%;overflow:auto;background:linear-gradient(145deg,#fffafd,#f3e9ff);border:2px solid #cd9299;border-radius:28px;padding:6%;color:#713a55;box-shadow:0 12px 34px #71475930;font-size:4vw}.close{position:sticky;float:right;top:0;border:0;background:#f8d9e7;border-radius:50%;width:38px;height:38px;font-size:26px;color:#b64272}h2{font-size:6vw;color:#e33978;text-align:center;margin:2% 0 5%}.btn{border:1px solid #c78085;background:#fff6fb;border-radius:18px;padding:12px 16px;color:#a03e67;font-size:16px}.card{padding:12px;border:1px solid #ddb4c2;border-radius:16px;margin:10px 0;background:#fff}.field{width:100%;padding:13px;border:1px solid #d5b5d9;border-radius:14px;font-size:16px;margin:5px 0 12px}#photoPreview{max-width:100%;border-radius:12px}
+
+#conversationView{position:absolute;inset:0;display:flex;flex-direction:column;padding:4.5% 4% 3%;gap:10px;overflow:hidden;background:radial-gradient(ellipse at 100% 0%,#eadbf4 0,transparent 32%),radial-gradient(ellipse at 0% 42%,#e8f3fd 0,transparent 34%),linear-gradient(160deg,#fff6fb 0%,#fde7ef 48%,#f7efff 100%);color:#713a55}
+.chatHeader{height:7%;min-height:55px;display:flex;align-items:center;gap:12px;flex-shrink:0}
+.round{width:46px;height:46px;border:1.5px solid #c78085;border-radius:50%;background:#fff9fc;color:#e33978;font-size:34px;line-height:30px;box-shadow:0 3px 7px #8f506322}
+.backButton{padding:0 0 5px}
+.headerTitle{flex:1;text-align:center;display:flex;flex-direction:column;line-height:1.18}
+.headerTitle strong{font-size:clamp(22px,6vw,29px);color:#e33978}
+.headerTitle small{font-size:clamp(10px,2.7vw,13px);color:#8c6078;margin-top:4px}
+.flowerMark{font-size:30px;color:#a687b2;text-shadow:0 2px #fff}
+.languageBar{height:8%;min-height:54px;max-height:72px;display:flex;align-items:center;gap:8px;flex-shrink:0}
+.languageChip{height:48px;flex:1;border:1.5px solid #c78085;border-radius:28px;background:linear-gradient(180deg,#fff,#fff4f8);display:flex;align-items:center;justify-content:center;gap:7px;color:#713a55;font-size:clamp(14px,4vw,18px);box-shadow:0 3px 8px #9c658022}
+.languageChip span:first-child{font-size:21px}
+.tinyChevron{color:#e33978;font-size:20px}
+.swapButton{width:43px;height:43px;border:1.5px solid #c78085;border-radius:50%;background:#fff;color:#a687b2;font-size:25px}
+.chatHint{display:flex;align-items:center;gap:11px;padding:10px 14px;border:1px solid #dfbdcb;border-radius:19px;background:#fff9fc;box-shadow:0 4px 12px #93627d12;flex-shrink:0}
+.hintIcon{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#fde7ef;font-size:22px}
+.chatHint div{display:flex;flex-direction:column;gap:3px}
+.chatHint b{color:#a14570;font-size:clamp(14px,3.8vw,17px)}
+.chatHint small{color:#907086;font-size:clamp(10px,2.9vw,13px)}
+.chatMessages{flex:1;min-height:0;overflow-y:auto;padding:8px 3px;display:flex;flex-direction:column;gap:11px;scrollbar-width:none}
+.chatMessages::-webkit-scrollbar{display:none}
+.emptyChat{margin:auto;max-width:85%;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;color:#8e6d83}
+.emptyFlower{width:56px;height:56px;border:1px solid #d6bbdf;border-radius:50%;display:grid;place-items:center;background:#f4eaff;color:#a687b2;font-size:34px}
+.emptyChat b{font-size:17px;color:#a14570}
+.emptyChat>span:last-of-type{font-size:13px;line-height:1.5}
+.quickPhrases{display:flex;gap:8px;margin-top:8px}
+.quickPhrases button{border:1px solid #c78085;background:#fff8fc;color:#e33978;border-radius:18px;padding:9px 12px;font-size:13px}
+.messageCard{max-width:94%;padding:12px 13px;border:1.4px solid #c78085;border-radius:18px;background:#fffdfd;box-shadow:0 3px 9px #87576f18;align-self:flex-start}
+.messageCard.userMessage{align-self:flex-end;background:#fde7ef;border-color:#e6a1bf}
+.messageCard .messageLabel{font-size:11px;color:#a687b2;margin-bottom:4px}
+.messageCard .messageText{font-size:clamp(15px,4.1vw,18px);line-height:1.42;color:#713a55;word-break:break-word}
+.messageCard .translatedText{padding-top:7px;margin-top:7px;border-top:1px solid #efd4df;color:#b73569;font-weight:600}
+.messageCard .messageError{font-size:13px;color:#b13e5f;margin-top:7px}
+.messageCard .messageActions{display:flex;gap:8px;margin-top:8px}
+.messageActions button{border:1px solid #c78085;background:#fff;border-radius:14px;padding:5px 10px;color:#a14570;font-size:12px}
+.listenStatus{min-height:22px;text-align:center;font-size:12px;color:#8e6d83;flex-shrink:0}
+.listenStatus.active{color:#e33978;font-weight:700}
+.composer{flex-shrink:0;border:1px solid #d6b6ca;border-radius:24px;background:#fff9fc;padding:10px 12px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;box-shadow:0 5px 14px #87576f19}
+.textComposer{width:100%;height:46px;display:flex;border:1px solid #c78085;border-radius:24px;background:#fff;overflow:hidden}
+.textComposer input{flex:1;min-width:0;border:0;outline:0;background:transparent;padding:0 14px;font-size:14px;color:#713a55}
+.textComposer input::placeholder{color:#b28ca2}
+.sendButton{width:48px;border:0;background:#eadbf4;color:#a687b2;font-size:22px}
+.micButton{width:62px;height:62px;border:3px solid #fff;border-radius:50%;background:linear-gradient(145deg,#9ab8dd,#b9d8f4);box-shadow:0 0 0 3px #dfc4e8,0 5px 12px #82617a32;color:#fff;font-size:28px}
+.micButton.recording{background:linear-gradient(145deg,#e33978,#f68cb4);animation:pulse 1s infinite}
+.composer>small{font-size:11px;color:#8e6d83}
+@keyframes pulse{50%{transform:scale(1.06);box-shadow:0 0 0 7px #f8cfe0}}
