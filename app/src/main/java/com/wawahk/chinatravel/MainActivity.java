@@ -132,6 +132,14 @@ public class MainActivity extends Activity {
    if(s.contains("酒店")||s.contains("宾馆"))return "โรงแรม";
    if(s.contains("谢谢"))return "ขอบคุณ";
    if(s.contains("请结账")||s.contains("买单"))return "คิดเงินด้วยค่ะ";
+   if(s.contains("这道菜")&&s.contains("纯素"))return "อาหารจานนี้เป็นวีแกนไหมคะ";
+   if(s.contains("这道菜")&&s.contains("素食"))return "อาหารจานนี้เป็นมังสวิรัติไหมคะ";
+   if(s.contains("我吃斋")&&s.contains("这道菜"))return "เมนูนี้คนกินเจกินได้ไหมคะ";
+   if(s.contains("我吃纯素"))return "ฉันกินวีแกนค่ะ";
+   if(s.contains("我吃素"))return "ฉันกินมังสวิรัติค่ะ";
+   if(s.contains("斋菜"))return "อาหารเจ";
+   if(s.contains("素食"))return "อาหารมังสวิรัติ";
+   if(s.contains("纯素"))return "อาหารวีแกน";
    if(s.contains("不要辣"))return "ไม่เผ็ด";
   }else{
    if(s.contains("ห้องน้ำ")||s.contains("ห้องสุขา")||s.contains("ห้องส้วม")||s.contains("สุขา"))return "你好，请问洗手间怎么走？";
@@ -140,6 +148,19 @@ public class MainActivity extends Activity {
    if(s.contains("แท็กซี่")||s.contains("เรียกรถ"))return "请帮我叫出租车";
    if(s.contains("เช็กอิน")||s.contains("เช็คอิน"))return "我要办理入住";
    if(s.contains("ขอบคุณ"))return "谢谢";
+   if(s.contains("เมนูนี้")&&s.contains("กินเจ"))return "我吃斋，这道菜可以吃吗？";
+   if(s.contains("กินเจ")||s.contains("อาหารเจ"))return "我吃斋，不吃肉、海鲜、鸡蛋和奶，也不吃葱、蒜、韭菜和洋葱。";
+   if(s.contains("วีแกน")||s.contains("อาหารวีแกน"))return "我吃纯素，不吃任何动物性食品，包括肉、海鲜、鸡蛋和奶。";
+   if(s.contains("มังสวิรัติ"))return "我吃素，不吃肉和鱼。";
+   if(s.contains("น้ำซุป")&&s.contains("เจ"))return "这个汤底是纯素的吗？";
+   if(s.contains("ไข่")&&s.contains("นม"))return "这道菜含鸡蛋或奶吗？";
+   if(s.contains("น้ำมันหมู")||s.contains("น้ำซุปไก่")||s.contains("น้ำมันหอย")||s.contains("น้ำปลา"))return "请不要用猪油、鸡汤、鱼露或蚝油。";
+   if(s.contains("หอม")&&s.contains("กระเทียม"))return "请不要放葱、蒜、韭菜和洋葱。";
+   if(s.contains("มีอาหารเจ")||s.contains("มีเมนูเจ"))return "有斋菜吗？";
+   if(s.contains("เมนูเจ"))return "斋菜菜单";
+   if(s.contains("อาหารเจ"))return "斋菜";
+   if(s.contains("อาหารวีแกน"))return "纯素食";
+   if(s.contains("อาหารมังสวิรัติ"))return "素食";
    if(s.contains("ไม่เผ็ด"))return "不要辣";
    if(s.contains("คิดเงิน")||s.contains("จ่ายเงิน"))return "请结账";
   }
