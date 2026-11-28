@@ -125,7 +125,10 @@ public class MainActivity extends Activity {
  String quickTranslate(String text,String source){
   String raw=text==null?"":java.text.Normalizer.normalize(text,java.text.Normalizer.Form.NFC);
   String s=raw.replaceAll("[\\s\\u200B-\\u200D\\uFEFF\\u00A0]+","").toLowerCase(Locale.ROOT);
-  if("zh".equals(source)){
+   if("zh".equals(source)){
+    if((s.contains("กินเจ")||s.contains("คนกินเจ"))&&(s.contains("กินได้ไหม")||s.contains("กินได้หรือเปล่า")||s.contains("กินได้มั้ย")))return "我吃斋，这道菜我可以吃吗？";
+    if(s.contains("มังสวิรัติ")&&(s.contains("กินได้ไหม")||s.contains("กินได้หรือเปล่า")||s.contains("กินได้มั้ย")))return "我吃素，这道菜我可以吃吗？";
+    if(s.contains("วีแกน")&&(s.contains("กินได้ไหม")||s.contains("กินได้หรือเปล่า")||s.contains("กินได้มั้ย")))return "我吃纯素，这道菜我可以吃吗？";
    if(s.contains("洗手间")||s.contains("厕所"))return "ห้องน้ำอยู่ที่ไหน";
    if(s.contains("多少钱")||s.contains("价格"))return "อันนี้ราคาเท่าไหร่";
    if(s.contains("出租车")||s.contains("打车"))return "ช่วยเรียกแท็กซี่ให้หน่อย";
@@ -142,6 +145,9 @@ public class MainActivity extends Activity {
    if(s.contains("纯素"))return "อาหารวีแกน";
    if(s.contains("不要辣"))return "ไม่เผ็ด";
   }else{
+   if((s.contains("我吃斋")||s.contains("斋"))&&s.contains("可以吃"))return "ฉันกินเจค่ะ จานนี้ฉันกินได้ไหมคะ";
+   if((s.contains("我吃素")||s.contains("素食"))&&s.contains("可以吃"))return "ฉันกินมังสวิรัติค่ะ จานนี้ฉันกินได้ไหมคะ";
+   if((s.contains("我吃纯素")||s.contains("纯素"))&&s.contains("可以吃"))return "ฉันกินวีแกนค่ะ จานนี้ฉันกินได้ไหมคะ";
    if(s.contains("ห้องน้ำ")||s.contains("ห้องสุขา")||s.contains("ห้องส้วม")||s.contains("สุขา"))return "你好，请问洗手间怎么走？";
    if(s.contains("ราคา")||s.contains("เท่าไหร่")||s.contains("กี่บาท"))return "这个多少钱？";
    if(s.contains("โรงแรม"))return "请带我去这家酒店";
