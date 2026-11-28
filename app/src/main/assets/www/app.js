@@ -20,7 +20,7 @@ function swapSource(){setSource(sourceLang==='th'?'zh':'th')}
 function listen(){var s=document.getElementById('listenStatus'),b=document.getElementById('micButton');if(s){s.textContent='กำลังเตรียมไมโครโฟน…';s.classList.add('active')}if(b)b.classList.add('recording');App.listen(sourceLang)}
 function sendTyped(){var input=document.getElementById('messageInput'),value=input.value.trim();if(!value)return;input.value='';sendText(value)}
 function sendPreset(text){setSource('th');sendText(text)}
-function normalizePhrase(text){return String(text||'').toLowerCase().replace(/[\\s\\u200b\\u200c\\u200d\\ufeff.,!?;:，。！？、…“”‘’（）()\\[\\]{}]/g,'')}
+function normalizePhrase(text){return String(text||'').normalize('NFC').toLowerCase().replace(/[\s\u200B-\u200D\uFEFF\u00A0.,!?;:，。！？、…“”‘’（）()\[\]{}]/g,'')}
 function findOfflinePhrase(text,source){
  var compact=normalizePhrase(text);
  if(source==='th'){
@@ -39,7 +39,7 @@ function findOfflinePhrase(text,source){
 function saveToHistory(m,result){var cn=m.source==='th'?result:m.text,th=m.source==='th'?m.text:result;history.unshift({cn:cn,th:th,time:new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})});localStorage.history=JSON.stringify(history)}
 function sendText(text){
  var textValue=String(text||'').trim();if(!textValue)return;
- var direction=/[\\u0E00-\\u0E7F]/.test(textValue)?'th':(/[\\u4E00-\\u9FFF]/.test(textValue)?'zh':sourceLang);
+ var direction=/[\u0E00-\u0E7F]/.test(textValue)?'th':(/[\u4E00-\u9FFF]/.test(textValue)?'zh':sourceLang);
  if(pendingMessage){if(pendingMessage.timer)clearTimeout(pendingMessage.timer);pendingMessage.status='error';pendingMessage.error='คำแปลก่อนหน้าตอบกลับช้า ยกเลิกคำขอเดิมแล้ว';pendingMessage=null}
  ocrRequestId='';
  var requestId='chat-'+Date.now()+'-'+Math.random().toString(36).slice(2);
