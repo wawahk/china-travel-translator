@@ -118,7 +118,14 @@ public class MainActivity extends Activity {
  }
  void sendTranslation(String text,String error){
   String a=text==null?"null":JSONObject.quote(text), b=error==null?"null":JSONObject.quote(error);
-  runOnUiThread(()->web.evaluateJavascript("window.onTranslationResult("+a+","+b+")",null));
+  runOnUiThread(()->{
+   if(web==null)return;
+   web.evaluateJavascript("window.onTranslationResult("+a+","+b+")",value->web.post(()->{
+    web.requestLayout();
+    web.invalidate();
+    web.postInvalidateOnAnimation();
+   }));
+  });
  }
  void recognizeImage(Uri uri){try{recognizeImage(InputImage.fromFilePath(this,uri));}catch(Exception e){web.evaluateJavascript("window.onOcrResult('')",null);}}
  void recognizeImage(Bitmap bitmap){try{recognizeImage(InputImage.fromBitmap(bitmap,0));}catch(Exception e){web.evaluateJavascript("window.onOcrResult('')",null);}}
