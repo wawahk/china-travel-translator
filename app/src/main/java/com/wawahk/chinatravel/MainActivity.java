@@ -54,17 +54,17 @@ public class MainActivity extends Activity {
     else startSpeechRecognition();
    });
   }
-  @JavascriptInterface public void translate(String text,String source){
+  @JavascriptInterface public void translate(String text,String source,String requestId){
    String quick=quickTranslate(text,source);
-   if(quick!=null){sendTranslation(quick,null);return;}
+   if(quick!=null){sendTranslation(quick,null,requestId);return;}
    String from=source.equals("zh")?TranslateLanguage.CHINESE:TranslateLanguage.THAI;
    String to=source.equals("zh")?TranslateLanguage.THAI:TranslateLanguage.CHINESE;
    Translator translator=Translation.getClient(new TranslatorOptions.Builder().setSourceLanguage(from).setTargetLanguage(to).build());
    translator.downloadModelIfNeeded(new DownloadConditions.Builder().build())
     .addOnSuccessListener(v->translator.translate(text)
-     .addOnSuccessListener(out->{sendTranslation(out,null);translator.close();})
-     .addOnFailureListener(e->{sendTranslation(null,"แปลไม่สำเร็จ กรุณาลองใหม่เมื่อมีอินเทอร์เน็ต");translator.close();}))
-    .addOnFailureListener(e->{sendTranslation(null,"ดาวน์โหลดโมเดลภาษาไม่สำเร็จ กรุณาเชื่อมต่ออินเทอร์เน็ตแล้วลองใหม่");translator.close();});
+     .addOnSuccessListener(out->{sendTranslation(out,null,requestId);translator.close();})
+     .addOnFailureListener(e->{sendTranslation(null,"แปลไม่สำเร็จ กรุณาลองใหม่เมื่อมีอินเทอร์เน็ต",requestId);translator.close();}))
+    .addOnFailureListener(e->{sendTranslation(null,"ดาวน์โหลดโมเดลภาษาไม่สำเร็จ กรุณาเชื่อมต่ออินเทอร์เน็ตแล้วลองใหม่",requestId);translator.close();});
   }
   @JavascriptInterface public void downloadModels(){
    String[] langs={TranslateLanguage.THAI,TranslateLanguage.CHINESE};
@@ -142,14 +142,12 @@ public class MainActivity extends Activity {
   super.onRequestPermissionsResult(r,p,g);
   if(r==MIC_PERMISSION){if(g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED)startSpeechRecognition();else sendSpeechError("กรุณาอนุญาตใช้ไมโครโฟนในการแปลเสียง");}
  }
- void sendTranslation(String text,String error){
-  String a=text==null?"null":JSONObject.quote(text), b=error==null?"null":JSONObject.quote(error);
+ void sendTranslation(String text,String error,String requestId){
+  String a=text==null?"null":JSONObject.quote(text), b=error==null?"null":JSONObject.quote(error), id=JSONObject.quote(requestId==null?"":requestId);
   runOnUiThread(()->{
    if(web==null)return;
-   web.evaluateJavascript("window.onTranslationResult("+a+","+b+")",value->web.post(()->{
-    web.requestLayout();
-    web.invalidate();
-    web.postInvalidateOnAnimation();
+   web.evaluateJavascript("window.onTranslationResult("+a+","+b+","+id+")",value->web.post(()->{
+    web.requestLayout();web.invalidate();web.postInvalidateOnAnimation();
    }));
   });
  }
