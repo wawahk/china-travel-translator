@@ -126,7 +126,7 @@ public class MainActivity extends Activity {
   String raw=text==null?"":java.text.Normalizer.normalize(text,java.text.Normalizer.Form.NFC);
   String s=raw.replaceAll("[\\s\\u200B-\\u200D\\uFEFF\\u00A0]+","").toLowerCase(Locale.ROOT);
    if("zh".equals(source)){
-   if((s.contains("我吃斋")||s.contains("斋"))&&(s.contains("可以吃")||s.contains("能吃吗")||s.contains("能不能吃")))return "ฉันกินเจค่ะ จานนี้ฉันกินได้ไหมคะ";
+   if((s.contains("我食素")||s.contains("食素")||s.contains("素食者")||s.contains("我吃素"))&&(s.contains("可以吃")||s.contains("能吃吗")||s.contains("能不能吃")))return "ฉันกินเจ/มังสวิรัติค่ะ จานนี้ฉันกินได้ไหมคะ";
    if((s.contains("我吃素")||s.contains("素食"))&&(s.contains("可以吃")||s.contains("能吃吗")||s.contains("能不能吃")))return "ฉันกินมังสวิรัติค่ะ จานนี้ฉันกินได้ไหมคะ";
    if((s.contains("我吃纯素")||s.contains("纯素"))&&(s.contains("可以吃")||s.contains("能吃吗")||s.contains("能不能吃")))return "ฉันกินวีแกนค่ะ จานนี้ฉันกินได้ไหมคะ";
    if(s.contains("洗手间")||s.contains("厕所"))return "ห้องน้ำอยู่ที่ไหน";
@@ -139,19 +139,19 @@ public class MainActivity extends Activity {
    if(s.contains("这道菜")&&s.contains("素食"))return "อาหารจานนี้เป็นมังสวิรัติไหมคะ";
    if(s.contains("我吃斋")&&s.contains("这道菜"))return "เมนูนี้คนกินเจกินได้ไหมคะ";
    if(s.equals("我吃纯素"))return "ฉันกินวีแกนค่ะ";
-   if(s.equals("我吃素"))return "ฉันกินมังสวิรัติค่ะ";
-   if(s.equals("斋菜"))return "อาหารเจ";
+   if(s.equals("我吃素"))return "ฉันกินมังสวิรัติค่ะ";\n   if(s.equals("我食素")||s.equals("食素"))return "ฉันกินเจค่ะ";\n   if(s.equals("素食者"))return "คนกินเจ/มังสวิรัติ";
+   if(s.equals("斋菜")||s.equals("素食"))return "อาหารเจ/มังสวิรัติ";
    if(s.equals("素食"))return "อาหารมังสวิรัติ";
    if(s.equals("纯素"))return "อาหารวีแกน";
    if(s.contains("不要辣"))return "ไม่เผ็ด";
   }else{
-   if((s.contains("กินเจ")||s.contains("คนกินเจ"))&&(s.contains("กินได้ไหม")||s.contains("กินได้หรือเปล่า")||s.contains("กินได้มั้ย")||s.contains("กินได้หรือไม่"))&&(s.contains("อันนี้")||s.contains("จานนี้")||s.contains("เมนูนี้")||s.contains("คนกินเจ")))return "我吃斋，这道菜我可以吃吗？";
+   if(s.contains("ผักฉุน")&&(s.contains("5อย่าง")||s.contains("ห้าอย่าง"))){if(s.contains("อะไรบ้าง")||s.contains("มีอะไร"))return "请问五辛包括哪些？";if(s.contains("ไม่ใส่")||s.contains("ห้ามใส่")||s.contains("ไม่กิน"))return "请不要放五辛。";if(s.contains("มี")||s.contains("ไหม"))return "请问有五辛吗？";return "五辛";}\n   if((s.contains("กินเจ")||s.contains("คนกินเจ"))&&(s.contains("กินได้ไหม")||s.contains("กินได้หรือเปล่า")||s.contains("กินได้มั้ย")||s.contains("กินได้หรือไม่"))&&(s.contains("อันนี้")||s.contains("จานนี้")||s.contains("เมนูนี้")||s.contains("คนกินเจ")))return "我食素，这道菜我可以吃吗？";
    if(s.contains("มังสวิรัติ")&&(s.contains("กินได้ไหม")||s.contains("กินได้หรือเปล่า")||s.contains("กินได้มั้ย")||s.contains("กินได้หรือไม่")))return "我吃素，这道菜我可以吃吗？";
    if(s.contains("วีแกน")&&(s.contains("กินได้ไหม")||s.contains("กินได้หรือเปล่า")||s.contains("กินได้มั้ย")||s.contains("กินได้หรือไม่")))return "我吃纯素，这道菜我可以吃吗？";
-   if(s.equals("ฉันกินเจ")||s.equals("ฉันกินเจค่ะ")||s.equals("ฉันกินเจครับ"))return "我吃斋，不吃肉、海鲜、鸡蛋和奶，也不吃葱、蒜、韭菜和洋葱。";
+   if(s.equals("ฉันกินเจ")||s.equals("ฉันกินเจค่ะ")||s.equals("ฉันกินเจครับ"))return "我食素，不吃肉、海鲜、鸡蛋和奶，也不吃五辛（葱、蒜、韭菜、洋葱等）。";
    if(s.equals("ฉันกินมังสวิรัติ")||s.equals("ฉันกินมังสวิรัติค่ะ")||s.equals("ฉันกินมังสวิรัติครับ"))return "我吃素。";
    if(s.equals("ฉันกินวีแกน")||s.equals("ฉันกินวีแกนค่ะ")||s.equals("ฉันกินวีแกนครับ"))return "我吃纯素。";
-   if(s.equals("อาหารเจ")||s.equals("เมนูเจ"))return "斋菜";
+   if(s.equals("อาหารเจ")||s.equals("เมนูเจ"))return "素食";
    if(s.equals("อาหารมังสวิรัติ"))return "素食";
    if(s.equals("อาหารวีแกน"))return "纯素食";
    if(s.contains("ห้องน้ำ")||s.contains("ห้องสุขา")||s.contains("ห้องส้วม")||s.contains("สุขา"))return "你好，请问洗手间怎么走？";
