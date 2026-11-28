@@ -115,7 +115,8 @@ public class MainActivity extends Activity {
 
  
  String quickTranslate(String text,String source){
-  String s=text==null?"":text.replaceAll("\\s+","");
+  String raw=text==null?"":java.text.Normalizer.normalize(text,java.text.Normalizer.Form.NFC);
+  String s=raw.replaceAll("[\\s\\u200B-\\u200D\\uFEFF\\u00A0]+","").toLowerCase(Locale.ROOT);
   if("zh".equals(source)){
    if(s.contains("洗手间")||s.contains("厕所"))return "ห้องน้ำอยู่ที่ไหน";
    if(s.contains("多少钱")||s.contains("价格"))return "อันนี้ราคาเท่าไหร่";
