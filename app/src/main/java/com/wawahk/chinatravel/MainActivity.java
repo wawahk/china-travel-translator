@@ -129,7 +129,8 @@ public class MainActivity extends Activity {
    if((s.contains("我食素")||s.contains("食素")||s.contains("素食者")||s.contains("我吃素"))&&(s.contains("可以吃")||s.contains("能吃吗")||s.contains("能不能吃")))return "ฉันกินเจ/มังสวิรัติค่ะ จานนี้ฉันกินได้ไหมคะ";
    if((s.contains("我吃素")||s.contains("素食"))&&(s.contains("可以吃")||s.contains("能吃吗")||s.contains("能不能吃")))return "ฉันกินมังสวิรัติค่ะ จานนี้ฉันกินได้ไหมคะ";
    if((s.contains("我吃纯素")||s.contains("纯素"))&&(s.contains("可以吃")||s.contains("能吃吗")||s.contains("能不能吃")))return "ฉันกินวีแกนค่ะ จานนี้ฉันกินได้ไหมคะ";
-   if(s.contains("洗手间")||s.contains("厕所"))return "ห้องน้ำอยู่ที่ไหน";
+   if(s.contains("五辛")||s.contains("五荤")){if(s.contains("哪些")||s.contains("包括"))return "ผักฉุน 5 อย่างมีอะไรบ้างคะ";if(s.contains("不要放")||s.contains("不放")||s.contains("不吃"))return "กรุณาไม่ใส่ผักฉุน 5 อย่างค่ะ";if(s.contains("有")||s.contains("含"))return "มีผักฉุน 5 อย่างไหมคะ";return "ผักฉุน 5 อย่าง";}
+    if(s.contains("洗手间")||s.contains("厕所"))return "ห้องน้ำอยู่ที่ไหน";
    if(s.contains("多少钱")||s.contains("价格"))return "อันนี้ราคาเท่าไหร่";
    if(s.contains("出租车")||s.contains("打车"))return "ช่วยเรียกแท็กซี่ให้หน่อย";
    if(s.contains("酒店")||s.contains("宾馆"))return "โรงแรม";
@@ -137,15 +138,18 @@ public class MainActivity extends Activity {
    if(s.contains("请结账")||s.contains("买单"))return "คิดเงินด้วยค่ะ";
    if(s.contains("这道菜")&&s.contains("纯素"))return "อาหารจานนี้เป็นวีแกนไหมคะ";
    if(s.contains("这道菜")&&s.contains("素食"))return "อาหารจานนี้เป็นมังสวิรัติไหมคะ";
-   if(s.contains("我吃斋")&&s.contains("这道菜"))return "เมนูนี้คนกินเจกินได้ไหมคะ";
+   if((s.contains("我食素")||s.contains("食素")||s.contains("我吃素"))&&s.contains("这道菜"))return "เมนูนี้คนกินเจกินได้ไหมคะ";
    if(s.equals("我吃纯素"))return "ฉันกินวีแกนค่ะ";
-   if(s.equals("我吃素"))return "ฉันกินมังสวิรัติค่ะ";\n   if(s.equals("我食素")||s.equals("食素"))return "ฉันกินเจค่ะ";\n   if(s.equals("素食者"))return "คนกินเจ/มังสวิรัติ";
+   if(s.equals("我吃素"))return "ฉันกินมังสวิรัติค่ะ";
+   if(s.equals("我食素")||s.equals("食素"))return "ฉันกินเจค่ะ";
+   if(s.equals("素食者"))return "คนกินเจ/มังสวิรัติ";
    if(s.equals("斋菜")||s.equals("素食"))return "อาหารเจ/มังสวิรัติ";
    if(s.equals("素食"))return "อาหารมังสวิรัติ";
    if(s.equals("纯素"))return "อาหารวีแกน";
    if(s.contains("不要辣"))return "ไม่เผ็ด";
   }else{
-   if(s.contains("ผักฉุน")&&(s.contains("5อย่าง")||s.contains("ห้าอย่าง"))){if(s.contains("อะไรบ้าง")||s.contains("มีอะไร"))return "请问五辛包括哪些？";if(s.contains("ไม่ใส่")||s.contains("ห้ามใส่")||s.contains("ไม่กิน"))return "请不要放五辛。";if(s.contains("มี")||s.contains("ไหม"))return "请问有五辛吗？";return "五辛";}\n   if((s.contains("กินเจ")||s.contains("คนกินเจ"))&&(s.contains("กินได้ไหม")||s.contains("กินได้หรือเปล่า")||s.contains("กินได้มั้ย")||s.contains("กินได้หรือไม่"))&&(s.contains("อันนี้")||s.contains("จานนี้")||s.contains("เมนูนี้")||s.contains("คนกินเจ")))return "我食素，这道菜我可以吃吗？";
+   if(s.contains("ผักฉุน")&&(s.contains("5อย่าง")||s.contains("ห้าอย่าง"))){if(s.contains("อะไรบ้าง")||s.contains("มีอะไร"))return "请问五辛包括哪些？";if(s.contains("ไม่ใส่")||s.contains("ห้ามใส่")||s.contains("ไม่กิน"))return "请不要放五辛。";if(s.contains("มี")||s.contains("ไหม"))return "请问有五辛吗？";return "五辛";}
+   if((s.contains("กินเจ")||s.contains("คนกินเจ"))&&(s.contains("กินได้ไหม")||s.contains("กินได้หรือเปล่า")||s.contains("กินได้มั้ย")||s.contains("กินได้หรือไม่"))&&(s.contains("อันนี้")||s.contains("จานนี้")||s.contains("เมนูนี้")||s.contains("คนกินเจ")))return "我食素，这道菜我可以吃吗？";
    if(s.contains("มังสวิรัติ")&&(s.contains("กินได้ไหม")||s.contains("กินได้หรือเปล่า")||s.contains("กินได้มั้ย")||s.contains("กินได้หรือไม่")))return "我吃素，这道菜我可以吃吗？";
    if(s.contains("วีแกน")&&(s.contains("กินได้ไหม")||s.contains("กินได้หรือเปล่า")||s.contains("กินได้มั้ย")||s.contains("กินได้หรือไม่")))return "我吃纯素，这道菜我可以吃吗？";
    if(s.equals("ฉันกินเจ")||s.equals("ฉันกินเจค่ะ")||s.equals("ฉันกินเจครับ"))return "我食素，不吃肉、海鲜、鸡蛋和奶，也不吃五辛（葱、蒜、韭菜、洋葱等）。";
