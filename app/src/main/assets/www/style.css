@@ -4,13 +4,13 @@
 #conversationView{position:absolute;inset:0;pointer-events:none;color:#713a55}
 .convHit{position:absolute;pointer-events:auto;border:0;background:transparent}
 .backHit{left:2%;top:3.5%;width:17%;height:8%}
-.languageBar{position:absolute;left:3.5%;top:10.7%;width:93%;height:7.2%;display:flex;align-items:center;gap:2%;pointer-events:auto}
-.languageChip{height:82%;flex:1;min-width:0;border:1.5px solid #c78085;border-radius:26px;background:linear-gradient(180deg,#fffdfd,#fff5fa);display:flex;align-items:center;justify-content:center;gap:5px;color:#713a55;font-size:clamp(14px,4vw,18px);box-shadow:0 3px 7px #8d61711c;padding:0 7px}
-.languageChip span:first-child{font-size:20px}
+.languageBar{position:absolute;left:3.5%;top:10.7%;width:93%;height:8.8%;display:flex;align-items:center;gap:2%;padding:0 1.5%;pointer-events:auto;background:rgba(255,249,252,.99);border:1.5px solid #c78085;border-radius:30px;box-shadow:0 3px 7px #8d61711c}
+.languageChip{height:82%;flex:1;min-width:0;border:1.5px solid #c78085;border-radius:26px;background:linear-gradient(180deg,#fffdfd,#fff5fa);display:flex;align-items:center;justify-content:center;gap:5px;color:#713a55;font-size:clamp(12px,3.5vw,16px);white-space:nowrap;box-shadow:0 3px 7px #8d61711c;padding:0 4px}
+.languageChip span:first-child{font-size:17px;flex:0 0 auto}.languageChip span:not(:first-child){white-space:nowrap}
 .tinyChevron{color:#e33978;font-size:19px}
 .swapButton{width:15%;height:74%;border:1.5px solid #c78085;border-radius:50%;background:#fff9fc;color:#a687b2;font-size:23px;padding:0}
 .chatPanel{position:absolute;left:3%;top:18.7%;width:94%;height:32.5%;overflow-y:auto;pointer-events:auto;padding:10px 11px;border:1.5px solid #c78085;border-radius:24px;background:linear-gradient(145deg,rgba(255,250,253,.98),rgba(248,239,255,.98));box-shadow:0 5px 12px #81586e22;scrollbar-width:thin;scrollbar-color:#d6b3ca transparent}
-.chatPanel::-webkit-scrollbar{width:4px}.chatPanel::-webkit-scrollbar-thumb{background:#d6b3ca;border-radius:5px}
+.chatPanel:empty{display:none}.chatPanel::-webkit-scrollbar{width:4px}.chatPanel::-webkit-scrollbar-thumb{background:#d6b3ca;border-radius:5px}
 .emptyChat{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#a687b2;gap:7px;padding:4px}
 .emptyChat .flower{font-size:27px;color:#e33978}
 .emptyChat strong{font-size:clamp(15px,4.4vw,19px);color:#e33978}
