@@ -1,7 +1,7 @@
 var imgs=['01_home','02_conversation','03_camera','04_phrases','05_places','06_history','07_emergency','08_settings'],page=0,sourceLang='th',ocrText='';
 var saved=JSON.parse(localStorage.saved||'[]'),history=JSON.parse(localStorage.history||'[]'),places=JSON.parse(localStorage.places||'{"โรงแรม":"","สนามบิน":"","จุดนัดพบ":""}');
 var ocrRequestId='';
-var dict=[['ห้องน้ำ','请问洗手间在哪里？','ขอถามหน่อยค่ะ ห้องน้ำอยู่ที่ไหน?'],['ราคา','这个多少钱？','อันนี้ราคาเท่าไหร่?'],['โรงแรม','请带我去这家酒店','ช่วยพาฉันไปโรงแรมนี้'],['แท็กซี่','请帮我叫出租车','ช่วยเรียกแท็กซี่ให้หน่อย'],['เช็กอิน','我要办理入住','ฉันต้องการเช็กอิน'],['ช่วยเหลือ','我需要帮助','ฉันต้องการความช่วยเหลือ'],['ขอบคุณ','谢谢','ขอบคุณ'],['ไม่เผ็ด','不要辣','ไม่เผ็ด'],['คิดเงิน','请结账','คิดเงินด้วยค่ะ']];
+var dict=[['ห้องน้ำ','请问洗手间在哪里？','ขอถามหน่อยค่ะ ห้องน้ำอยู่ที่ไหน?'],['ราคา','这个多少钱？','อันนี้ราคาเท่าไหร่?'],['โรงแรม','请带我去这家酒店','ช่วยพาฉันไปโรงแรมนี้'],['แท็กซี่','请帮我叫出租车','ช่วยเรียกแท็กซี่ให้หน่อย'],['เช็กอิน','我要办理入住','ฉันต้องการเช็กอิน'],['ช่วยเหลือ','我需要帮助','ฉันต้องการความช่วยเหลือ'],['ขอบคุณ','谢谢','ขอบคุณ'],['ไม่เผ็ด','不要辣','ไม่เผ็ด'],['คิดเงิน','请结账','คิดเงินด้วยค่ะ'],['ฉันกินมังสวิรัติ','我吃素。','ฉันกินมังสวิรัติค่ะ'],['ฉันกินเจ','我吃斋，不吃肉、海鲜、鸡蛋和奶，也不吃葱、蒜、韭菜和洋葱。','ฉันกินเจ ไม่กินเนื้อสัตว์ อาหารทะเล ไข่ นม หอม กระเทียม กุยช่าย และหัวหอมค่ะ'],['ฉันกินวีแกน','我吃纯素，不吃任何动物性食品，包括肉、海鲜、鸡蛋和奶。','ฉันกินวีแกน ไม่กินผลิตภัณฑ์จากสัตว์ รวมทั้งเนื้อ อาหารทะเล ไข่ และนมค่ะ'],['อาหารเจ','斋菜','อาหารเจ'],['เมนูเจ','斋菜菜单','เมนูอาหารเจ'],['อาหารมังสวิรัติ','素食','อาหารมังสวิรัติ'],['อาหารวีแกน','纯素食','อาหารวีแกน'],['ร้านอาหารเจ','斋菜馆','ร้านอาหารเจ'],['ร้านอาหารมังสวิรัติ','素食餐厅','ร้านอาหารมังสวิรัติ'],['ร้านอาหารวีแกน','纯素餐厅','ร้านอาหารวีแกน'],['เมนูนี้คนกินเจกินได้ไหม','我吃斋，这道菜可以吃吗？','เมนูนี้คนกินเจกินได้ไหมคะ'],['จานนี้เป็นอาหารเจไหม','这道菜是斋菜吗？','อาหารจานนี้เป็นอาหารเจไหมคะ'],['จานนี้เป็นมังสวิรัติไหม','这道菜是素食的吗？','อาหารจานนี้เป็นมังสวิรัติไหมคะ'],['จานนี้เป็นวีแกนไหม','这道菜是纯素的吗？','อาหารจานนี้เป็นวีแกนไหมคะ'],['มีอาหารเจไหม','有斋菜吗？','มีอาหารเจไหมคะ'],['มีอาหารมังสวิรัติไหม','有素食菜吗？','มีอาหารมังสวิรัติไหมคะ'],['มีอาหารวีแกนไหม','有纯素菜吗？','มีอาหารวีแกนไหมคะ'],['จานนี้มีอะไรบ้าง','这道菜里都有什么？','จานนี้มีส่วนผสมอะไรบ้างคะ'],['จานนี้มีเนื้อสัตว์ไหม','这道菜里有肉吗？','จานนี้มีเนื้อสัตว์ไหมคะ'],['จานนี้มีอาหารทะเลไหม','这道菜里有海鲜吗？','จานนี้มีอาหารทะเลไหมคะ'],['จานนี้มีไข่หรือนมไหม','这道菜含鸡蛋或奶吗？','จานนี้มีไข่หรือนมไหมคะ'],['ไม่ใส่เนื้อ ไข่ หรือนม','请不要放肉、鸡蛋或奶。','กรุณาไม่ใส่เนื้อสัตว์ ไข่ หรือนมค่ะ'],['ไม่ใส่น้ำมันหมู น้ำซุปไก่ น้ำมันหอย','请不要用猪油、鸡汤、鱼露或蚝油。','กรุณาไม่ใช้น้ำมันหมู น้ำซุปไก่ น้ำปลา หรือน้ำมันหอยค่ะ'],['ไม่ใส่หอม กระเทียม กุยช่าย','请不要放葱、蒜、韭菜和洋葱。','กรุณาไม่ใส่ต้นหอม กระเทียม กุยช่าย หรือหัวหอมค่ะ'],['ช่วยแนะนำอาหารเจ','请给我推荐一道斋菜。','ช่วยแนะนำอาหารเจให้หน่อยค่ะ'],['ขอดูเมนูเจ','请给我看一下斋菜菜单。','ขอดูเมนูอาหารเจหน่อยค่ะ'],['น้ำซุปนี้เป็นเจไหม','这个汤底是纯素的吗？','น้ำซุปนี้เป็นอาหารเจไหมคะ']];
 function go(n){page=n;document.getElementById('screen').src='images/'+imgs[n]+'.webp';draw()}
 function hit(x,y,w,h,fn){var b=document.createElement('button');b.className='hit';b.style.cssText='left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%';b.onclick=fn;document.getElementById('hotspots').appendChild(b)}
 function draw(){var h=document.getElementById('hotspots'),screen=document.getElementById('screen'),chat=document.getElementById('conversationView');h.innerHTML='';if(page===1){screen.classList.remove('hidden');h.classList.add('hidden');chat.classList.remove('hidden');setSource(sourceLang);renderChat();return}else{screen.classList.remove('hidden');h.classList.remove('hidden');chat.classList.add('hidden')}if(page===0){hit(3,57,47,15,function(){go(1)});hit(50,57,47,15,function(){go(2)});hit(3,73,47,15,function(){go(3)});hit(50,73,47,15,function(){go(6)});hit(25,91,25,8,function(){go(5)});hit(72,91,25,8,function(){go(7)})}
@@ -24,6 +24,12 @@ function normalizePhrase(text){return String(text||'').normalize('NFC').toLowerC
 function findOfflinePhrase(text,source){
  var compact=normalizePhrase(text);
  if(source==='th'){
+  if(/เมนูนี้.*กินเจ|กินเจ.*กินได้|อาหารจานนี้.*เจ/.test(compact))return dict.find(function(x){return x[0]==='เมนูนี้คนกินเจกินได้ไหม'});
+  if(/จานนี้.*วีแกน|อาหารจานนี้.*วีแกน/.test(compact))return dict.find(function(x){return x[0]==='จานนี้เป็นวีแกนไหม'});
+  if(/จานนี้.*มังสวิรัติ|อาหารจานนี้.*มังสวิรัติ/.test(compact))return dict.find(function(x){return x[0]==='จานนี้เป็นมังสวิรัติไหม'});
+  if(/มี.*อาหารเจ|มี.*เมนูเจ/.test(compact))return dict.find(function(x){return x[0]==='มีอาหารเจไหม'});
+  if(/มี.*มังสวิรัติ/.test(compact))return dict.find(function(x){return x[0]==='มีอาหารมังสวิรัติไหม'});
+  if(/มี.*วีแกน/.test(compact))return dict.find(function(x){return x[0]==='มีอาหารวีแกนไหม'});
   if(/ห้องน้ำ|ห้องสุขา|ห้องส้วม|สุขา/.test(compact))return ['ห้องน้ำ','你好，请问洗手间怎么走？','ห้องน้ำอยู่ที่ไหน?'];
   if(/ราคา|เท่าไหร่|กี่บาท/.test(compact))return ['ราคา','这个多少钱？','อันนี้ราคาเท่าไหร่?'];
   if(/โรงแรม/.test(compact))return dict.find(function(x){return x[0]==='โรงแรม'});
@@ -34,6 +40,9 @@ function findOfflinePhrase(text,source){
   if(/คิดเงิน|จ่ายเงิน/.test(compact))return dict.find(function(x){return x[0]==='คิดเงิน'});
   return dict.find(function(x){return compact.indexOf(normalizePhrase(x[0]))>=0});
  }
+ if(/这道菜.*纯素|纯素.*这道菜/.test(compact))return dict.find(function(x){return x[0]==='จานนี้เป็นวีแกนไหม'});
+ if(/这道菜.*素食|素食.*这道菜/.test(compact))return dict.find(function(x){return x[0]==='จานนี้เป็นมังสวิรัติไหม'});
+ if(/我吃斋.*这道菜|这道菜.*可以吃/.test(compact))return dict.find(function(x){return x[0]==='เมนูนี้คนกินเจกินได้ไหม'});
  return dict.find(function(x){return compact.indexOf(normalizePhrase(x[1]))>=0});
 }
 function saveToHistory(m,result){var cn=m.source==='th'?result:m.text,th=m.source==='th'?m.text:result;history.unshift({cn:cn,th:th,time:new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})});if(history.length>200)history.length=200;try{localStorage.setItem('history',JSON.stringify(history))}catch(e){history=history.slice(0,50);try{localStorage.setItem('history',JSON.stringify(history))}catch(ignore){}}}
