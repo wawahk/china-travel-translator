@@ -1,5 +1,6 @@
 var imgs=['01_home','02_conversation','03_camera','04_phrases','05_places','06_history','07_emergency','08_settings'],page=0,sourceLang='th',ocrText='';
 var saved=JSON.parse(localStorage.saved||'[]'),history=JSON.parse(localStorage.history||'[]'),places=JSON.parse(localStorage.places||'{"โรงแรม":"","สนามบิน":"","จุดนัดพบ":""}');
+var ocrRequestId='';
 var dict=[['ห้องน้ำ','请问洗手间在哪里？','ขอถามหน่อยค่ะ ห้องน้ำอยู่ที่ไหน?'],['ราคา','这个多少钱？','อันนี้ราคาเท่าไหร่?'],['โรงแรม','请带我去这家酒店','ช่วยพาฉันไปโรงแรมนี้'],['แท็กซี่','请帮我叫出租车','ช่วยเรียกแท็กซี่ให้หน่อย'],['เช็กอิน','我要办理入住','ฉันต้องการเช็กอิน'],['ช่วยเหลือ','我需要帮助','ฉันต้องการความช่วยเหลือ'],['ขอบคุณ','谢谢','ขอบคุณ'],['ไม่เผ็ด','不要辣','ไม่เผ็ด'],['คิดเงิน','请结账','คิดเงินด้วยค่ะ']];
 function go(n){page=n;document.getElementById('screen').src='images/'+imgs[n]+'.webp';draw()}
 function hit(x,y,w,h,fn){var b=document.createElement('button');b.className='hit';b.style.cssText='left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%';b.onclick=fn;document.getElementById('hotspots').appendChild(b)}
@@ -19,9 +20,36 @@ function swapSource(){setSource(sourceLang==='th'?'zh':'th')}
 function listen(){var s=document.getElementById('listenStatus'),b=document.getElementById('micButton');if(s){s.textContent='กำลังเตรียมไมโครโฟน…';s.classList.add('active')}if(b)b.classList.add('recording');App.listen(sourceLang)}
 function sendTyped(){var input=document.getElementById('messageInput'),value=input.value.trim();if(!value)return;input.value='';sendText(value)}
 function sendPreset(text){setSource('th');sendText(text)}
-function findOfflinePhrase(text,source){var compact=String(text||'').replace(/\s+/g,'').toLowerCase();if(source==='th'){return dict.find(function(x){var k=x[0].replace(/\s+/g,'').toLowerCase();return compact.indexOf(k)>=0})}return dict.find(function(x){var k=x[1].replace(/\s+/g,'').toLowerCase();return compact.indexOf(k)>=0})}
+function normalizePhrase(text){return String(text||'').toLowerCase().replace(/[\\s\\u200b\\u200c\\u200d\\ufeff.,!?;:，。！？、…“”‘’（）()\\[\\]{}]/g,'')}
+function findOfflinePhrase(text,source){
+ var compact=normalizePhrase(text);
+ if(source==='th'){
+  if(/ห้องน้ำ|ห้องสุขา|ห้องส้วม|สุขา/.test(compact))return ['ห้องน้ำ','你好，请问洗手间怎么走？','ห้องน้ำอยู่ที่ไหน?'];
+  if(/ราคา|เท่าไหร่|กี่บาท/.test(compact))return ['ราคา','这个多少钱？','อันนี้ราคาเท่าไหร่?'];
+  if(/โรงแรม/.test(compact))return dict.find(function(x){return x[0]==='โรงแรม'});
+  if(/แท็กซี่|เรียกรถ/.test(compact))return dict.find(function(x){return x[0]==='แท็กซี่'});
+  if(/เช็กอิน|เช็คอิน/.test(compact))return dict.find(function(x){return x[0]==='เช็กอิน'});
+  if(/ขอบคุณ/.test(compact))return dict.find(function(x){return x[0]==='ขอบคุณ'});
+  if(/ไม่เผ็ด/.test(compact))return dict.find(function(x){return x[0]==='ไม่เผ็ด'});
+  if(/คิดเงิน|จ่ายเงิน/.test(compact))return dict.find(function(x){return x[0]==='คิดเงิน'});
+  return dict.find(function(x){return compact.indexOf(normalizePhrase(x[0]))>=0});
+ }
+ return dict.find(function(x){return compact.indexOf(normalizePhrase(x[1]))>=0});
+}
 function saveToHistory(m,result){var cn=m.source==='th'?result:m.text,th=m.source==='th'?m.text:result;history.unshift({cn:cn,th:th,time:new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})});localStorage.history=JSON.stringify(history)}
-function sendText(text){if(pendingMessage){var s=document.getElementById('listenStatus');if(s)s.textContent='รอคำแปลก่อน แล้วลองส่งอีกครั้ง';return}var msg={text:text,source:sourceLang,status:'pending'};chatLog.push(msg);pendingMessage=msg;renderChat();var status=document.getElementById('listenStatus');if(status){status.textContent='กำลังแปล…';status.classList.add('active')}var match=findOfflinePhrase(text,sourceLang);if(match){msg.result=sourceLang==='th'?match[1]:match[2];msg.status='done';pendingMessage=null;saveToHistory(msg,msg.result);renderChat();if(status)status.textContent='แปลแล้ว • ใช้ประโยคพื้นฐานออฟไลน์';return}var timer=setTimeout(function(){if(pendingMessage!==msg)return;msg.status='error';msg.error='ใช้เวลาแปลนานเกินไป ตรวจอินเทอร์เน็ตหรือดาวน์โหลดชุดภาษาในหน้าตั้งค่า';pendingMessage=null;renderChat();if(status){status.textContent='แปลไม่สำเร็จ ลองใหม่อีกครั้ง';status.classList.remove('active')}},30000);msg.timer=timer;try{App.translate(text,sourceLang)}catch(e){clearTimeout(timer);msg.status='error';msg.error='เปิดบริการแปลไม่สำเร็จ';pendingMessage=null;renderChat();if(status){status.textContent=msg.error;status.classList.remove('active')}}}
+function sendText(text){
+ var textValue=String(text||'').trim();if(!textValue)return;
+ var direction=/[\\u0E00-\\u0E7F]/.test(textValue)?'th':(/[\\u4E00-\\u9FFF]/.test(textValue)?'zh':sourceLang);
+ if(pendingMessage){if(pendingMessage.timer)clearTimeout(pendingMessage.timer);pendingMessage.status='error';pendingMessage.error='คำแปลก่อนหน้าตอบกลับช้า ยกเลิกคำขอเดิมแล้ว';pendingMessage=null}
+ ocrRequestId='';
+ var requestId='chat-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+ var msg={text:textValue,source:direction,status:'pending',requestId:requestId};chatLog.push(msg);pendingMessage=msg;renderChat();
+ var status=document.getElementById('listenStatus');if(status){status.textContent='กำลังแปล…';status.classList.add('active')}
+ var match=findOfflinePhrase(textValue,direction);
+ if(match){msg.result=direction==='th'?match[1]:match[2];msg.status='done';pendingMessage=null;saveToHistory(msg,msg.result);renderChat();if(status){status.textContent='แปลแล้ว • ใช้ประโยคพื้นฐาน';status.classList.remove('active')}return}
+ msg.timer=setTimeout(function(){if(pendingMessage!==msg)return;msg.status='error';msg.error='แปลไม่สำเร็จภายใน 20 วินาที ตรวจอินเทอร์เน็ตหรือชุดภาษา แล้วลองใหม่';pendingMessage=null;renderChat();if(status){status.textContent='แปลไม่สำเร็จ ลองอีกครั้ง';status.classList.remove('active')}},20000);
+ try{App.translate(textValue,direction,requestId)}catch(e){clearTimeout(msg.timer);msg.status='error';msg.error='เปิดบริการแปลไม่สำเร็จ';pendingMessage=null;renderChat();if(status){status.textContent=msg.error;status.classList.remove('active')}}
+}
 function renderChat(){var box=document.getElementById('chatMessages');if(!box)return;if(!chatLog.length){box.innerHTML='';return}box.innerHTML=chatLog.map(function(m,i){var srcName=m.source==='th'?'ภาษาไทย':'ภาษาจีน',dstName=m.source==='th'?'ภาษาจีน':'ภาษาไทย';var translated=m.status==='pending'?'กำลังแปล…':(m.error||m.result||'');var speech=m.source==='th'?(m.result||''):m.text;var actions=m.status==='pending'?'':'<div class="messageActions"><button onclick="speakEncoded(\''+encodeURIComponent(speech)+'\')">🔊 ฟังเสียง</button><button onclick="saveChat('+i+')">♡ บันทึก</button></div>';return'<article class="chatMessage '+(m.source==='th'?'userMessage':'')+'"><div class="messageLabel">'+srcName+'</div><div class="messageText">'+escapeHTML(m.text)+'</div><div class="translatedText"><div class="messageLabel">'+dstName+'</div>'+escapeHTML(translated)+'</div>'+actions+'</article>'}).join('');box.scrollTop=box.scrollHeight;box.getBoundingClientRect()}
 function saveChat(i){var m=chatLog[i];if(!m||!m.result)return;var cn=m.source==='th'?m.result:m.text,th=m.source==='th'?m.text:m.result;save(th,cn)}
 function escapeHTML(s){return String(s||'').replace(/[&<>"]/g,function(x){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[x]})}
@@ -31,7 +59,7 @@ window.lastSpoken='';
 window.onSpeechResult=function(s){var b=document.getElementById('micButton');if(b)b.classList.remove('recording');var status=document.getElementById('listenStatus');if(status){status.textContent=s?'ได้ยินแล้ว กำลังแปลเสียง…':'ไม่ได้ยินเสียงพูด ลองอีกครั้ง';status.classList.toggle('active',!!s)}if(s)sendText(s)};
 window.onSpeechError=function(message){var b=document.getElementById('micButton'),status=document.getElementById('listenStatus');if(b)b.classList.remove('recording');if(status){status.textContent=message;status.classList.add('active')}};
 window.onListeningStatus=function(message){var status=document.getElementById('listenStatus');if(status)status.textContent=message};
-window.onTranslationResult=function(out,error){if(ocrText){var raw=ocrText;ocrText='';if(error){dialog('<h2>อ่านข้อความแล้ว</h2><div class="card">'+escapeHTML(raw)+'</div><p>'+escapeHTML(error)+'</p>');return}showOcrTranslation(raw,out);return}if(!pendingMessage)return;var m=pendingMessage;if(m.timer)clearTimeout(m.timer);m.status=error?'error':'done';m.error=error||'';m.result=out||'';if(!error)saveToHistory(m,m.result);pendingMessage=null;renderChat();requestAnimationFrame(function(){renderChat();});var s=document.getElementById('listenStatus');if(s){s.textContent=error?'แปลไม่สำเร็จ: '+error:'แปลเรียบร้อย';s.classList.remove('active')}};
+window.onTranslationResult=function(out,error,requestId){if(requestId&&requestId===ocrRequestId){var raw=ocrText;ocrText='';ocrRequestId='';if(error){dialog('<h2>อ่านข้อความแล้ว</h2><div class="card">'+escapeHTML(raw)+'</div><p>'+escapeHTML(error)+'</p>');return}showOcrTranslation(raw,out);return}if(!pendingMessage||pendingMessage.requestId!==requestId)return;var m=pendingMessage;if(m.timer)clearTimeout(m.timer);m.status=error?'error':'done';m.error=error||'';m.result=out||'';if(!error)saveToHistory(m,m.result);pendingMessage=null;renderChat();requestAnimationFrame(function(){renderChat()});var s=document.getElementById('listenStatus');if(s){s.textContent=error?'แปลไม่สำเร็จ: '+error:'แปลเรียบร้อย';s.classList.remove('active')}};
 function showTranslation(cn,th){history.unshift({cn:cn,th:th,time:new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})});localStorage.history=JSON.stringify(history);dialog('<h2>คำแปล</h2><div class="card"><b>'+escapeHTML(th)+'</b><hr>'+escapeHTML(cn)+'</div><button class="btn" onclick="speakEncoded(\''+encodeURIComponent(cn)+'\')">🔊 ฟังเสียงจีน</button> <button class="btn" onclick="saveEncoded(\''+encodeURIComponent(th)+'\',\''+encodeURIComponent(cn)+'\')">♡ บันทึก</button>')}
 function save(th,cn){saved.unshift({th:th,cn:cn});saved=Array.from(new Map(saved.map(function(x){return[x.cn,x]})).values());localStorage.saved=JSON.stringify(saved);toast('บันทึกประโยคแล้ว')}
 function showPhraseList(){var s='<h2>ประโยคเที่ยว</h2>';dict.forEach(function(x){s+='<div class="card"><b>'+x[2]+'</b><p>'+x[1]+'</p><button class="btn" onclick="App.speak(\''+x[1]+'\')">ฟังเสียง</button> <button class="btn" onclick="save(\''+x[2]+'\',\''+x[1]+'\')">บันทึก</button></div>'});dialog(s)}
@@ -40,7 +68,7 @@ function showHistory(){dialog('<h2>ประวัติและรายกา
 function editPlaces(){var s='<h2>บันทึกสถานที่</h2>';Object.keys(places).forEach(function(k){s+='<label>'+k+'</label><input class="field" id="p-'+k+'" placeholder="กรอกที่อยู่" value="'+(places[k]||'')+'">' });s+='<button class="btn" onclick="savePlaces()">บันทึก</button>';dialog(s)}function savePlaces(){Object.keys(places).forEach(function(k){places[k]=document.getElementById('p-'+k).value});localStorage.places=JSON.stringify(places);closeDialog();toast('บันทึกสถานที่แล้ว')}function sharePlace(k){if(!places[k]){editPlaces();return}App.share(k+': '+places[k])}
 function chooseImage(){document.getElementById('photo').click()}
 function readPhoto(i){if(i.files&&i.files[0]){var r=new FileReader();r.onload=function(){dialog('<h2>กำลังอ่านข้อความจีนจากภาพ…</h2><img id="photoPreview" src="'+r.result+'"><p id="ocrStatus">กรุณารอสักครู่</p>')};r.readAsDataURL(i.files[0])}}
-window.onOcrResult=function(text){if(!text){dialog('<h2>อ่านข้อความไม่ได้</h2><p>ลองเลือกภาพที่เห็นตัวอักษรชัดและไม่เอียง</p>');return}ocrText=text;toast('อ่านข้อความได้แล้ว กำลังแปล…');App.translate(text,'zh')};
+window.onOcrResult=function(text){if(!text){dialog('<h2>อ่านข้อความไม่ได้</h2><p>ลองเลือกภาพที่เห็นตัวอักษรชัดและไม่เอียง</p>');return}ocrText=text;ocrRequestId='ocr-'+Date.now()+'-'+Math.random().toString(36).slice(2);toast('อ่านข้อความได้แล้ว กำลังแปล…');App.translate(text,'zh',ocrRequestId)};
 function showOcrTranslation(raw,translated){dialog('<h2>ผลจากภาพ</h2><div class="card"><b>ภาษาจีนที่อ่านได้</b><p>'+escapeHTML(raw)+'</p><hr><b>คำแปลภาษาไทย</b><p>'+escapeHTML(translated)+'</p></div><button class="btn" onclick="speakEncoded(\''+encodeURIComponent(raw)+'\')">🔊 ฟังเสียงจีน</button>')}
 window.modelStatus=function(s){toast(s)};
 function toast(s){var d=document.createElement('div');d.textContent=s;d.style.cssText='position:absolute;bottom:5%;left:10%;width:80%;text-align:center;background:white;color:#8a3b5c;border-radius:20px;padding:12px;box-shadow:0 3px 15px #aaa';document.getElementById('stage').appendChild(d);setTimeout(function(){d.remove()},1800)}go(0);
