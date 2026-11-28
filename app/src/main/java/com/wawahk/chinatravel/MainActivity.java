@@ -2,9 +2,12 @@ package com.wawahk.chinatravel;
 
 import android.app.*;
 import android.content.*;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.*;
 import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
+import android.speech.RecognitionListener;
 import android.speech.tts.TextToSpeech;
 import android.webkit.*;
 import android.provider.MediaStore;
@@ -20,8 +23,10 @@ import java.util.*;
 public class MainActivity extends Activity {
  WebView web;
  TextToSpeech tts;
- static final int SPEECH=11,PICK=12,CAMERA=13;
+ static final int PICK=12,CAMERA=13,MIC_PERMISSION=30;
  ValueCallback<Uri[]> fileCallback;
+ SpeechRecognizer speechRecognizer;
+ String pendingLanguage="th";
 
  public void onCreate(Bundle b){
   super.onCreate(b);
@@ -33,13 +38,10 @@ public class MainActivity extends Activity {
   web.addJavascriptInterface(new Bridge(),"App");
   web.setWebChromeClient(new WebChromeClient(){
    public boolean onShowFileChooser(WebView v,ValueCallback<Uri[]> cb,FileChooserParams p){
-    fileCallback=cb;
-    Intent i=new Intent(Intent.ACTION_GET_CONTENT); i.setType("image/*");
-    startActivityForResult(i,PICK); return true;
+    fileCallback=cb; Intent i=new Intent(Intent.ACTION_GET_CONTENT); i.setType("image/*"); startActivityForResult(i,PICK); return true;
    }
   });
-  setContentView(web);
-  web.loadUrl("file:///android_asset/www/index.html");
+  setContentView(web); web.loadUrl("file:///android_asset/www/index.html");
   tts=new TextToSpeech(this,s->{if(s==TextToSpeech.SUCCESS)tts.setLanguage(Locale.SIMPLIFIED_CHINESE);});
  }
 
@@ -47,13 +49,9 @@ public class MainActivity extends Activity {
   @JavascriptInterface public void speak(String s){runOnUiThread(()->{if(tts!=null)tts.speak(s,TextToSpeech.QUEUE_FLUSH,null,"cn");});}
   @JavascriptInterface public void listen(String lang){
    runOnUiThread(()->{
-    try{
-     Intent i=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-     i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-     i.putExtra(RecognizerIntent.EXTRA_LANGUAGE,lang.equals("zh")?"zh-CN":"th-TH");
-     i.putExtra(RecognizerIntent.EXTRA_PROMPT,lang.equals("zh")?"请说中文":"พูดภาษาไทยได้เลย");
-     startActivityForResult(i,SPEECH);
-    }catch(Exception e){web.evaluateJavascript("window.onSpeechResult('อุปกรณ์นี้ยังไม่รองรับ')",null);}
+    pendingLanguage=lang;
+    if(Build.VERSION.SDK_INT>=23&&checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO},MIC_PERMISSION);
+    else startSpeechRecognition();
    });
   }
   @JavascriptInterface public void translate(String text,String source){
@@ -76,56 +74,65 @@ public class MainActivity extends Activity {
    }
   }
   @JavascriptInterface public void captureImage(){
-   runOnUiThread(()->{
-    Intent i=new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
-    if(i.resolveActivity(getPackageManager())!=null)startActivityForResult(i,CAMERA);
-    else web.evaluateJavascript("window.onOcrResult('')",null);
-   });
+   runOnUiThread(()->{Intent i=new Intent(MediaStore.ACTION_IMAGE_CAPTURE);if(i.resolveActivity(getPackageManager())!=null)startActivityForResult(i,CAMERA);else web.evaluateJavascript("window.onOcrResult('')",null);});
   }
   @JavascriptInterface public void dial(String n){runOnUiThread(()->startActivity(new Intent(Intent.ACTION_DIAL,Uri.parse("tel:"+n))));}
   @JavascriptInterface public void share(String s){runOnUiThread(()->{Intent i=new Intent(Intent.ACTION_SEND);i.setType("text/plain");i.putExtra(Intent.EXTRA_TEXT,s);startActivity(Intent.createChooser(i,"แชร์ที่อยู่"));});}
  }
 
+ void startSpeechRecognition(){
+  if(!SpeechRecognizer.isRecognitionAvailable(this)){sendSpeechError("เครื่องนี้ไม่มีบริการรู้จำเสียง กรุณาตรวจสอบบริการเสียงของ Android");return;}
+  try{
+   if(speechRecognizer!=null){speechRecognizer.cancel();speechRecognizer.destroy();}
+   speechRecognizer=SpeechRecognizer.createSpeechRecognizer(this);
+   speechRecognizer.setRecognitionListener(new RecognitionListener(){
+    public void onReadyForSpeech(Bundle b){sendSpeechStatus("กำลังฟัง… พูดได้เลย");}
+    public void onBeginningOfSpeech(){sendSpeechStatus("ได้ยินเสียงแล้ว กำลังฟัง…");}
+    public void onRmsChanged(float r){}
+    public void onBufferReceived(byte[] b){}
+    public void onEndOfSpeech(){sendSpeechStatus("กำลังแปลงเสียงเป็นข้อความ…");}
+    public void onError(int e){sendSpeechError(speechErrorText(e));}
+    public void onResults(Bundle b){ArrayList<String> a=b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);String s=a==null||a.isEmpty()?"":a.get(0);if(s.isEmpty())sendSpeechError("ไม่ได้ยินคำพูดชัดเจน ลองพูดใกล้ไมค์อีกครั้ง");else web.post(()->web.evaluateJavascript("window.onSpeechResult("+JSONObject.quote(s)+")",null));}
+    public void onPartialResults(Bundle b){}
+    public void onEvent(int e,Bundle b){}
+   });
+   Intent i=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+   i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+   i.putExtra(RecognizerIntent.EXTRA_LANGUAGE,pendingLanguage.equals("zh")?"zh-CN":"th-TH");
+   i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS,true);
+   speechRecognizer.startListening(i);
+  }catch(Exception e){sendSpeechError("เปิดไมโครโฟนไม่ได้ กรุณาตรวจสิทธิ์ไมโครโฟนและบริการเสียง");}
+ }
+ String speechErrorText(int e){
+  if(e==SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS)return "กรุณาอนุญาตใช้ไมโครโฟน";
+  if(e==SpeechRecognizer.ERROR_NETWORK||e==SpeechRecognizer.ERROR_NETWORK_TIMEOUT||e==SpeechRecognizer.ERROR_SERVER)return "บริการรู้จำเสียงเชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตหรือบริการเสียงของเครื่อง";
+  if(e==SpeechRecognizer.ERROR_NO_MATCH||e==SpeechRecognizer.ERROR_SPEECH_TIMEOUT)return "ไม่ได้ยินคำพูดชัดเจน ลองพูดใกล้ไมค์อีกครั้ง";
+  if(e==SpeechRecognizer.ERROR_RECOGNIZER_BUSY)return "ไมโครโฟนกำลังใช้งาน รอสักครู่แล้วลองใหม่";
+  return "รู้จำเสียงไม่สำเร็จ กรุณาลองอีกครั้ง";
+ }
+ void sendSpeechStatus(String s){web.post(()->web.evaluateJavascript("window.onListeningStatus("+JSONObject.quote(s)+")",null));}
+ void sendSpeechError(String s){web.post(()->web.evaluateJavascript("window.onSpeechError("+JSONObject.quote(s)+")",null));}
+ @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){
+  super.onRequestPermissionsResult(r,p,g);
+  if(r==MIC_PERMISSION){if(g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED)startSpeechRecognition();else sendSpeechError("กรุณาอนุญาตใช้ไมโครโฟนในการแปลเสียง");}
+ }
  void sendTranslation(String text,String error){
   String a=text==null?"null":JSONObject.quote(text), b=error==null?"null":JSONObject.quote(error);
   runOnUiThread(()->web.evaluateJavascript("window.onTranslationResult("+a+","+b+")",null));
  }
- void recognizeImage(Uri uri){
-  try{recognizeImage(InputImage.fromFilePath(this,uri));}
-  catch(Exception e){web.evaluateJavascript("window.onOcrResult('')",null);}
- }
- void recognizeImage(Bitmap bitmap){
-  try{recognizeImage(InputImage.fromBitmap(bitmap,0));}
-  catch(Exception e){web.evaluateJavascript("window.onOcrResult('')",null);}
- }
+ void recognizeImage(Uri uri){try{recognizeImage(InputImage.fromFilePath(this,uri));}catch(Exception e){web.evaluateJavascript("window.onOcrResult('')",null);}}
+ void recognizeImage(Bitmap bitmap){try{recognizeImage(InputImage.fromBitmap(bitmap,0));}catch(Exception e){web.evaluateJavascript("window.onOcrResult('')",null);}}
  void recognizeImage(InputImage image){
-  try{
-   TextRecognition.getClient(new ChineseTextRecognizerOptions.Builder().build()).process(image)
-    .addOnSuccessListener(result->{
-     String text=result.getText();
-     String safe=JSONObject.quote(text==null?"":text);
-     runOnUiThread(()->web.evaluateJavascript("window.onOcrResult("+safe+")",null));
-    })
-    .addOnFailureListener(e->runOnUiThread(()->web.evaluateJavascript("window.onOcrResult('')",null)));
+  try{TextRecognition.getClient(new ChineseTextRecognizerOptions.Builder().build()).process(image)
+   .addOnSuccessListener(result->{String s=result.getText();runOnUiThread(()->web.evaluateJavascript("window.onOcrResult("+JSONObject.quote(s==null?"":s)+")",null));})
+   .addOnFailureListener(e->runOnUiThread(()->web.evaluateJavascript("window.onOcrResult('')",null)));
   }catch(Exception e){web.evaluateJavascript("window.onOcrResult('')",null);}
  }
  protected void onActivityResult(int r,int c,Intent d){
   super.onActivityResult(r,c,d);
-  if(r==SPEECH){
-   String s="";
-   if(c==RESULT_OK&&d!=null){ArrayList<String>a=d.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);if(a!=null&&!a.isEmpty())s=a.get(0);}
-   web.evaluateJavascript("window.onSpeechResult("+JSONObject.quote(s)+")",null);
-  }
-  if(r==PICK){
-   Uri u=c==RESULT_OK&&d!=null?d.getData():null;
-   if(u!=null)recognizeImage(u);
-   if(fileCallback!=null){fileCallback.onReceiveValue(u==null?null:new Uri[]{u});fileCallback=null;}
-  }
-  if(r==CAMERA){
-   Bitmap image=c==RESULT_OK&&d!=null&&d.getExtras()!=null?(Bitmap)d.getExtras().get("data"):null;
-   if(image!=null)recognizeImage(image);else web.evaluateJavascript("window.onOcrResult('')",null);
-  }
+  if(r==PICK){Uri u=c==RESULT_OK&&d!=null?d.getData():null;if(u!=null)recognizeImage(u);if(fileCallback!=null){fileCallback.onReceiveValue(u==null?null:new Uri[]{u});fileCallback=null;}}
+  if(r==CAMERA){Bitmap b=c==RESULT_OK&&d!=null&&d.getExtras()!=null?(Bitmap)d.getExtras().get("data"):null;if(b!=null)recognizeImage(b);else web.evaluateJavascript("window.onOcrResult('')",null);}
  }
- public void onBackPressed(){web.evaluateJavascript("window.backPage()",null);}
- protected void onDestroy(){if(tts!=null){tts.stop();tts.shutdown();}super.onDestroy();}
+ public void onBackPressed(){if(web!=null)web.evaluateJavascript("window.backPage()",null);}
+ protected void onDestroy(){if(speechRecognizer!=null){speechRecognizer.cancel();speechRecognizer.destroy();}if(tts!=null){tts.stop();tts.shutdown();}super.onDestroy();}
 }
