@@ -3,7 +3,7 @@ android {
     namespace 'com.wawahk.chinatravel'
     compileSdk 35
     defaultConfig {
-        applicationId 'com.wawahk.chinatravel'
+        applicationId 'com.wawahk.chinatravel.v12'
         minSdk 23
         targetSdk 35
         versionCode 3
