@@ -26,10 +26,11 @@ function findOfflinePhrase(text,source){
  var compact=normalizePhrase(text);
  function exactOrPolite(key){var k=normalizePhrase(key);return compact===k||compact===k+'ค่ะ'||compact===k+'คะ'||compact===k+'ครับ'||compact===k+'นะคะ'}
  if(source==='th'){
+  var eatingQuestion=/กิน(?:อันนี้|จานนี้|เมนูนี้|อาหารนี้|สิ่งนี้)?ได้(?:ไหม|มั้ย|หรือเปล่า|หรือไม่)/.test(compact);
   if(/ผักฉุน.*(?:5|ห้า)|(?:5|ห้า).*ผักฉุน/.test(compact)){if(/อะไรบ้าง|มีอะไร/.test(compact))return ['ผักฉุน 5 อย่างมีอะไรบ้าง','请问五辛包括哪些？','ผักฉุน 5 อย่างมีอะไรบ้างคะ'];if(/ไม่ใส่|ห้ามใส่|ไม่กิน|ไม่เอา/.test(compact))return ['ไม่ใส่ผักฉุน 5 อย่าง','请不要放五辛。','กรุณาไม่ใส่ผักฉุน 5 อย่างค่ะ'];if(/มี|ใส่|กิน/.test(compact))return ['ผักฉุน 5 อย่างมีไหม','请问有五辛吗？','มีผักฉุน 5 อย่างไหมคะ'];return ['ผักฉุน 5 อย่าง','五辛','ผักฉุน 5 อย่าง'];}
-  if((compact.indexOf('กินเจ')>=0||compact.indexOf('คนกินเจ')>=0)&&(/กินได้ไหม|กินได้หรือเปล่า|กินได้มั้ย|กินได้หรือไม่/.test(compact))&&(compact.indexOf('อันนี้')>=0||compact.indexOf('จานนี้')>=0||compact.indexOf('เมนูนี้')>=0||compact.indexOf('คนกินเจ')>=0))return ['เมนูนี้คนกินเจกินได้ไหม','我食素，这道菜我可以吃吗？','เมนูนี้คนกินเจกินได้ไหมคะ'];
-  if(compact.indexOf('มังสวิรัติ')>=0&&(/กินได้ไหม|กินได้หรือเปล่า|กินได้มั้ย|กินได้หรือไม่/.test(compact)))return ['ฉันกินมังสวิรัติ','我吃素，这道菜我可以吃吗？','ฉันกินมังสวิรัติ อาหารจานนี้ฉันกินได้ไหมคะ'];
-  if(compact.indexOf('วีแกน')>=0&&(/กินได้ไหม|กินได้หรือเปล่า|กินได้มั้ย|กินได้หรือไม่/.test(compact)))return ['ฉันกินวีแกน','我吃纯素，这道菜我可以吃吗？','ฉันกินวีแกน อาหารจานนี้ฉันกินได้ไหมคะ'];
+  if((compact.indexOf('กินเจ')>=0||compact.indexOf('คนกินเจ')>=0)&&eatingQuestion)return ['เมนูนี้คนกินเจกินได้ไหม','我食素，这道菜我可以吃吗？','เมนูนี้คนกินเจกินได้ไหมคะ'];
+  if(compact.indexOf('มังสวิรัติ')>=0&&eatingQuestion)return ['ฉันกินมังสวิรัติ','我吃素，这道菜我可以吃吗？','ฉันกินมังสวิรัติ อาหารจานนี้ฉันกินได้ไหมคะ'];
+  if(compact.indexOf('วีแกน')>=0&&eatingQuestion)return ['ฉันกินวีแกน','我吃纯素，这道菜我可以吃吗？','ฉันกินวีแกน อาหารจานนี้ฉันกินได้ไหมคะ'];
   if(/อาหารจานนี้.*เจ|จานนี้.*อาหารเจ/.test(compact))return dict.find(function(x){return x[0]==='จานนี้เป็นอาหารเจไหม'});
   if(/มี.*อาหารเจ|มี.*เมนูเจ/.test(compact))return dict.find(function(x){return x[0]==='มีอาหารเจไหม'});
   if(/มี.*มังสวิรัติ/.test(compact))return dict.find(function(x){return x[0]==='มีอาหารมังสวิรัติไหม'});
