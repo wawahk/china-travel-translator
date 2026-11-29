@@ -126,7 +126,7 @@ public class MainActivity extends Activity {
      if(!dir.exists()&&!dir.mkdirs())throw new java.io.IOException("Cannot create camera cache");
      File photo=new File(dir,"capture.jpg");
      if(photo.exists()&&!photo.delete())throw new java.io.IOException("Cannot replace camera image");
-     cameraOutputUri=FileProvider.getUriForFile(this,getPackageName()+".fileprovider",photo);
+     cameraOutputUri=FileProvider.getUriForFile(MainActivity.this,getPackageName()+".fileprovider",photo);
      i.putExtra(MediaStore.EXTRA_OUTPUT,cameraOutputUri);
      i.setClipData(ClipData.newUri(getContentResolver(),"camera image",cameraOutputUri));
      i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
