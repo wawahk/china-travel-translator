@@ -12,6 +12,8 @@ import android.speech.tts.TextToSpeech;
 import android.webkit.*;
 import android.provider.MediaStore;
 import android.graphics.Bitmap;
+import androidx.core.content.FileProvider;
+import java.io.File;
 import com.google.mlkit.common.model.DownloadConditions;
 import com.google.mlkit.nl.translate.*;
 import com.google.mlkit.vision.common.InputImage;
@@ -25,6 +27,7 @@ public class MainActivity extends Activity {
  TextToSpeech tts;
  static final int PICK=12,CAMERA=13,MIC_PERMISSION=30;
  ValueCallback<Uri[]> fileCallback;
+ Uri cameraOutputUri;
  SpeechRecognizer speechRecognizer;
  String pendingLanguage="th";
  final Map<String,Translator> translatorCache=new HashMap<>();
@@ -115,7 +118,21 @@ public class MainActivity extends Activity {
    }
   }
   @JavascriptInterface public void captureImage(){
-   runOnUiThread(()->{Intent i=new Intent(MediaStore.ACTION_IMAGE_CAPTURE);if(i.resolveActivity(getPackageManager())!=null)startActivityForResult(i,CAMERA);else web.evaluateJavascript("window.onOcrResult('')",null);});
+   runOnUiThread(()->{
+    try{
+     Intent i=new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+     if(i.resolveActivity(getPackageManager())==null){cameraOutputUri=null;web.evaluateJavascript("window.onOcrResult('')",null);return;}
+     File dir=new File(getCacheDir(),"camera");
+     if(!dir.exists()&&!dir.mkdirs())throw new java.io.IOException("Cannot create camera cache");
+     File photo=new File(dir,"capture.jpg");
+     if(photo.exists()&&!photo.delete())throw new java.io.IOException("Cannot replace camera image");
+     cameraOutputUri=FileProvider.getUriForFile(this,getPackageName()+".fileprovider",photo);
+     i.putExtra(MediaStore.EXTRA_OUTPUT,cameraOutputUri);
+     i.setClipData(ClipData.newUri(getContentResolver(),"camera image",cameraOutputUri));
+     i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+     startActivityForResult(i,CAMERA);
+    }catch(Exception e){cameraOutputUri=null;web.evaluateJavascript("window.onOcrResult('')",null);}
+   });
   }
   @JavascriptInterface public void dial(String n){runOnUiThread(()->startActivity(new Intent(Intent.ACTION_DIAL,Uri.parse("tel:"+n))));}
   @JavascriptInterface public void share(String s){runOnUiThread(()->{Intent i=new Intent(Intent.ACTION_SEND);i.setType("text/plain");i.putExtra(Intent.EXTRA_TEXT,s);startActivity(Intent.createChooser(i,"แชร์ที่อยู่"));});}
@@ -232,7 +249,7 @@ public class MainActivity extends Activity {
  protected void onActivityResult(int r,int c,Intent d){
   super.onActivityResult(r,c,d);
   if(r==PICK){Uri u=c==RESULT_OK&&d!=null?d.getData():null;if(u!=null)recognizeImage(u);if(fileCallback!=null){fileCallback.onReceiveValue(u==null?null:new Uri[]{u});fileCallback=null;}}
-  if(r==CAMERA){Bitmap b=c==RESULT_OK&&d!=null&&d.getExtras()!=null?(Bitmap)d.getExtras().get("data"):null;if(b!=null)recognizeImage(b);else web.evaluateJavascript("window.onOcrResult('')",null);}
+  if(r==CAMERA){Uri image=c==RESULT_OK?cameraOutputUri:null;cameraOutputUri=null;if(image!=null)recognizeImage(image);else web.evaluateJavascript("window.onOcrResult('')",null);}
  }
  public void onBackPressed(){if(web!=null)web.evaluateJavascript("window.backPage()",null);}
  protected void onDestroy(){if(speechRecognizer!=null){speechRecognizer.cancel();speechRecognizer.destroy();}for(Translator tr:translatorCache.values())tr.close();translatorCache.clear();readyPairs.clear();downloadingPairs.clear();waitingTranslations.clear();if(tts!=null){tts.stop();tts.shutdown();}super.onDestroy();}
