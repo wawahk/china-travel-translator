@@ -73,7 +73,7 @@ public class MainActivity extends Activity {
    runOnUiThread(()->translateOnMain(text,source,requestId));
   }
   void translateOnMain(String text,String source,String requestId){
-   String quick=quickTranslate(text,source);
+   String quick=requestId.startsWith("ocr-")?null:quickTranslate(text,source);
    if(quick!=null){sendTranslation(quick,null,requestId);return;}
    String from=source.equals("zh")?TranslateLanguage.CHINESE:TranslateLanguage.THAI;
    String to=source.equals("zh")?TranslateLanguage.THAI:TranslateLanguage.CHINESE;
@@ -117,11 +117,11 @@ public class MainActivity extends Activity {
      .addOnFailureListener(e->{tr.close();web.post(()->web.evaluateJavascript("window.modelStatus('ดาวน์โหลดไม่สำเร็จ กรุณาลองใหม่เมื่อเชื่อมต่ออินเทอร์เน็ต')",null));});
    }
   }
+  @JavascriptInterface public void selectImage(){runOnUiThread(()->{try{Intent i=new Intent(Intent.ACTION_GET_CONTENT);i.setType("image/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,PICK);}catch(Exception e){cameraError("เปิดอัลบั้มไม่สำเร็จ");}});}
   @JavascriptInterface public void captureImage(){
    runOnUiThread(()->{
     try{
      Intent i=new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
-     if(i.resolveActivity(getPackageManager())==null){cameraOutputUri=null;web.evaluateJavascript("window.onOcrResult('')",null);return;}
      File dir=new File(getCacheDir(),"camera");
      if(!dir.exists()&&!dir.mkdirs())throw new java.io.IOException("Cannot create camera cache");
      File photo=new File(dir,"capture.jpg");
@@ -131,7 +131,7 @@ public class MainActivity extends Activity {
      i.setClipData(ClipData.newUri(getContentResolver(),"camera image",cameraOutputUri));
      i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
      startActivityForResult(i,CAMERA);
-    }catch(Exception e){cameraOutputUri=null;web.evaluateJavascript("window.onOcrResult('')",null);}
+    }catch(Exception e){cameraOutputUri=null;cameraError("เปิดกล้องไม่สำเร็จ: "+e.getClass().getSimpleName());}
    });
   }
   @JavascriptInterface public void dial(String n){runOnUiThread(()->startActivity(new Intent(Intent.ACTION_DIAL,Uri.parse("tel:"+n))));}
@@ -238,18 +238,27 @@ public class MainActivity extends Activity {
    }));
   });
  }
- void recognizeImage(Uri uri){try{recognizeImage(InputImage.fromFilePath(this,uri));}catch(Exception e){web.evaluateJavascript("window.onOcrResult('')",null);}}
- void recognizeImage(Bitmap bitmap){try{recognizeImage(InputImage.fromBitmap(bitmap,0));}catch(Exception e){web.evaluateJavascript("window.onOcrResult('')",null);}}
- void recognizeImage(InputImage image){
-  try{TextRecognition.getClient(new ChineseTextRecognizerOptions.Builder().build()).process(image)
-   .addOnSuccessListener(result->{String s=result.getText();runOnUiThread(()->web.evaluateJavascript("window.onOcrResult("+JSONObject.quote(s==null?"":s)+")",null));})
-   .addOnFailureListener(e->runOnUiThread(()->web.evaluateJavascript("window.onOcrResult('')",null)));
-  }catch(Exception e){web.evaluateJavascript("window.onOcrResult('')",null);}
+ void cameraError(String message){runOnUiThread(()->web.evaluateJavascript("window.onCameraError("+JSONObject.quote(message)+")",null));}
+ void recognizeImage(Uri uri){
+  try{
+   android.graphics.BitmapFactory.Options opts=new android.graphics.BitmapFactory.Options();opts.inJustDecodeBounds=true;
+   try(java.io.InputStream in=getContentResolver().openInputStream(uri)){android.graphics.BitmapFactory.decodeStream(in,null,opts);}
+   opts.inSampleSize=1;while(Math.max(opts.outWidth,opts.outHeight)/opts.inSampleSize>1200)opts.inSampleSize*=2;opts.inJustDecodeBounds=false;
+   Bitmap preview;try(java.io.InputStream in=getContentResolver().openInputStream(uri)){preview=android.graphics.BitmapFactory.decodeStream(in,null,opts);}
+   if(preview==null){cameraError("รับภาพไม่สำเร็จ กรุณาเลือกไฟล์ภาพใหม่");return;}
+   java.io.ByteArrayOutputStream bytes=new java.io.ByteArrayOutputStream();preview.compress(Bitmap.CompressFormat.JPEG,80,bytes);preview.recycle();
+   String data="data:image/jpeg;base64,"+android.util.Base64.encodeToString(bytes.toByteArray(),android.util.Base64.NO_WRAP);
+   web.evaluateJavascript("window.onCameraPreview("+JSONObject.quote(data)+")",null);
+   InputImage image=InputImage.fromFilePath(this,uri);
+   com.google.mlkit.vision.text.TextRecognizer reader=TextRecognition.getClient(new ChineseTextRecognizerOptions.Builder().build());
+   reader.process(image).addOnSuccessListener(result->{reader.close();String text=result.getText();runOnUiThread(()->web.evaluateJavascript("window.onOcrResult("+JSONObject.quote(text==null?"":text)+")",null));})
+    .addOnFailureListener(e->{reader.close();cameraError("อ่านตัวอักษรไม่สำเร็จ: "+e.getClass().getSimpleName());});
+  }catch(Exception e){cameraError("เปิดไฟล์ภาพไม่ได้: "+e.getClass().getSimpleName());}
  }
  protected void onActivityResult(int r,int c,Intent d){
   super.onActivityResult(r,c,d);
   if(r==PICK){Uri u=c==RESULT_OK&&d!=null?d.getData():null;if(u!=null)recognizeImage(u);if(fileCallback!=null){fileCallback.onReceiveValue(u==null?null:new Uri[]{u});fileCallback=null;}}
-  if(r==CAMERA){Uri image=c==RESULT_OK?cameraOutputUri:null;cameraOutputUri=null;if(image!=null)recognizeImage(image);else web.evaluateJavascript("window.onOcrResult('')",null);}
+  if(r==CAMERA){Uri image=c==RESULT_OK?cameraOutputUri:null;cameraOutputUri=null;if(image!=null)recognizeImage(image);else cameraError("ยกเลิกการถ่ายภาพ");}
  }
  public void onBackPressed(){if(web!=null)web.evaluateJavascript("window.backPage()",null);}
  protected void onDestroy(){if(speechRecognizer!=null){speechRecognizer.cancel();speechRecognizer.destroy();}for(Translator tr:translatorCache.values())tr.close();translatorCache.clear();readyPairs.clear();downloadingPairs.clear();waitingTranslations.clear();if(tts!=null){tts.stop();tts.shutdown();}super.onDestroy();}
