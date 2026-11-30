@@ -38,7 +38,7 @@ public class MainActivity extends Activity {
  TextToSpeech tts;
  static final int PICK=12,CAMERA=13,MIC_PERMISSION=30;
  ValueCallback<Uri[]> fileCallback;
- Uri cameraOutputUri;
+ Uri cameraOutputUri,pendingGalleryUri;
  SpeechRecognizer speechRecognizer;
  String pendingLanguage="th";
  final Map<String,Translator> translatorCache=new HashMap<>();
@@ -48,6 +48,7 @@ public class MainActivity extends Activity {
 
  public void onCreate(Bundle b){
   super.onCreate(b);
+  if(b!=null&&b.getString("cameraOutputUri")!=null)cameraOutputUri=Uri.parse(b.getString("cameraOutputUri"));
   getWindow().getDecorView().setSystemUiVisibility(5894|1024|512);
   web=new WebView(this);
   web.setBackgroundColor(0xfffff3fa);
@@ -131,9 +132,10 @@ public class MainActivity extends Activity {
      .addOnFailureListener(e->{tr.close();web.post(()->web.evaluateJavascript("window.modelStatus('ดาวน์โหลดไม่สำเร็จ กรุณาลองใหม่เมื่อเชื่อมต่ออินเทอร์เน็ต')",null));});
    }
   }
-  @JavascriptInterface public void selectImage(){runOnUiThread(()->{try{Intent i=new Intent(Intent.ACTION_GET_CONTENT);i.setType("image/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,PICK);}catch(Exception e){cameraError("เปิดอัลบั้มไม่สำเร็จ");}});}
+  @JavascriptInterface public void selectImage(){runOnUiThread(()->{liveWanted=false;stopLive();try{Intent i=new Intent(Intent.ACTION_GET_CONTENT);i.setType("image/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,PICK);}catch(Exception e){cameraError("เปิดอัลบั้มไม่สำเร็จ");}});}
   @JavascriptInterface public void captureImage(){
    runOnUiThread(()->{
+    liveWanted=false;stopLive();
     try{
      Intent i=new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
      File dir=new File(getCacheDir(),"camera");
@@ -241,6 +243,7 @@ public class MainActivity extends Activity {
  void sendSpeechError(String s){web.post(()->web.evaluateJavascript("window.onSpeechError("+JSONObject.quote(s)+")",null));}
  @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){
   super.onRequestPermissionsResult(r,p,g);
+  if(r==32){Uri image=pendingGalleryUri;pendingGalleryUri=null;if(g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED&&image!=null)saveCaptureToGallery(image);else android.widget.Toast.makeText(this,"ไม่ได้บันทึกลงอัลบั้ม เพราะยังไม่ได้อนุญาตพื้นที่จัดเก็บ",android.widget.Toast.LENGTH_LONG).show();}
   if(r==31){if(g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED&&liveWanted)startLive();else cameraError("กรุณาอนุญาตกล้องเพื่อแปลภาพสด");}
   if(r==MIC_PERMISSION){if(g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED)startSpeechRecognition();else sendSpeechError("กรุณาอนุญาตใช้ไมโครโฟนในการแปลเสียง");}
  }
@@ -273,9 +276,28 @@ public class MainActivity extends Activity {
  protected void onActivityResult(int r,int c,Intent d){
   super.onActivityResult(r,c,d);
   if(r==PICK){Uri u=c==RESULT_OK&&d!=null?d.getData():null;if(u!=null)recognizeImage(u);if(fileCallback!=null){fileCallback.onReceiveValue(u==null?null:new Uri[]{u});fileCallback=null;}}
-  if(r==CAMERA){Uri image=c==RESULT_OK?cameraOutputUri:null;cameraOutputUri=null;if(image!=null)recognizeImage(image);else cameraError("ยกเลิกการถ่ายภาพ");}
+  if(r==CAMERA){Uri image=c==RESULT_OK?cameraOutputUri:null;cameraOutputUri=null;if(image!=null){recognizeImage(image);saveCaptureToGallery(image);}else cameraError("ยกเลิกการถ่ายภาพ");}
  }
 
+
+ @Override protected void onSaveInstanceState(Bundle state){super.onSaveInstanceState(state);if(cameraOutputUri!=null)state.putString("cameraOutputUri",cameraOutputUri.toString());}
+ void saveCaptureToGallery(Uri source){
+  if(Build.VERSION.SDK_INT<29&&checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)!=PackageManager.PERMISSION_GRANTED){pendingGalleryUri=source;requestPermissions(new String[]{android.Manifest.permission.WRITE_EXTERNAL_STORAGE},32);return;}
+  new Thread(()->{
+   Uri target=null;
+   try{
+    ContentValues values=new ContentValues();values.put(MediaStore.Images.Media.DISPLAY_NAME,"ChinaTravel_"+System.currentTimeMillis()+".jpg");values.put(MediaStore.Images.Media.MIME_TYPE,"image/jpeg");
+    if(Build.VERSION.SDK_INT>=29){values.put(MediaStore.Images.Media.RELATIVE_PATH,"Pictures/ChinaTravel");values.put(MediaStore.Images.Media.IS_PENDING,1);}
+    target=getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,values);
+    if(target==null)throw new java.io.IOException("Cannot create gallery image");
+    try(java.io.InputStream in=getContentResolver().openInputStream(source);java.io.OutputStream out=getContentResolver().openOutputStream(target)){
+     if(in==null||out==null)throw new java.io.IOException("Cannot open image");byte[] buffer=new byte[16384];int count;while((count=in.read(buffer))!=-1)out.write(buffer,0,count);
+    }
+    if(Build.VERSION.SDK_INT>=29){ContentValues ready=new ContentValues();ready.put(MediaStore.Images.Media.IS_PENDING,0);getContentResolver().update(target,ready,null,null);}
+    runOnUiThread(()->android.widget.Toast.makeText(this,"บันทึกภาพลงอัลบั้ม ChinaTravel แล้ว",android.widget.Toast.LENGTH_SHORT).show());
+   }catch(Exception e){if(target!=null){try{getContentResolver().delete(target,null,null);}catch(Exception ignored){}}runOnUiThread(()->android.widget.Toast.makeText(this,"บันทึกลงอัลบั้มไม่สำเร็จ กรุณาตรวจพื้นที่จัดเก็บ",android.widget.Toast.LENGTH_LONG).show());}
+  }).start();
+ }
  void startLive(){
   if(!liveWanted||livePanel!=null)return;
   final int epoch=++liveEpoch;
