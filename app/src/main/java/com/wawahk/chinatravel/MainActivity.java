@@ -23,6 +23,16 @@ import org.json.JSONObject;
 import java.util.*;
 
 public class MainActivity extends Activity {
+ android.widget.FrameLayout root,livePanel;
+ android.view.TextureView liveTexture;
+ android.widget.TextView liveText;
+ android.hardware.Camera liveCamera;
+ boolean liveWanted=false,frameBusy=false,liveReady=false;
+ int liveEpoch=0,liveRotation=90;
+ long lastFrame=0;
+ String lastLiveText="";
+ com.google.mlkit.vision.text.TextRecognizer liveReader;
+ Translator liveTranslator;
  WebView web;
  TextToSpeech tts;
  static final int PICK=12,CAMERA=13,MIC_PERMISSION=30;
@@ -48,11 +58,14 @@ public class MainActivity extends Activity {
     fileCallback=cb; Intent i=new Intent(Intent.ACTION_GET_CONTENT); i.setType("image/*"); startActivityForResult(i,PICK); return true;
    }
   });
-  setContentView(web); web.loadUrl("file:///android_asset/www/index.html");
+  root=new android.widget.FrameLayout(this);root.addView(web);setContentView(root); web.loadUrl("file:///android_asset/www/index.html");
   tts=new TextToSpeech(this,s->{if(s==TextToSpeech.SUCCESS)tts.setLanguage(Locale.SIMPLIFIED_CHINESE);});
  }
 
  class Bridge {
+  @JavascriptInterface public void startLiveCamera(){runOnUiThread(()->{liveWanted=true;if(checkSelfPermission(android.Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{android.Manifest.permission.CAMERA},31);else startLive();});}
+  @JavascriptInterface public void stopLiveCamera(){runOnUiThread(()->{liveWanted=false;stopLive();});}
+
   @JavascriptInterface public void speak(String s){runOnUiThread(()->{if(tts!=null)tts.speak(s,TextToSpeech.QUEUE_FLUSH,null,"cn");});}
   @JavascriptInterface public void listen(String lang){
    runOnUiThread(()->{
@@ -260,6 +273,65 @@ public class MainActivity extends Activity {
   if(r==PICK){Uri u=c==RESULT_OK&&d!=null?d.getData():null;if(u!=null)recognizeImage(u);if(fileCallback!=null){fileCallback.onReceiveValue(u==null?null:new Uri[]{u});fileCallback=null;}}
   if(r==CAMERA){Uri image=c==RESULT_OK?cameraOutputUri:null;cameraOutputUri=null;if(image!=null)recognizeImage(image);else cameraError("ยกเลิกการถ่ายภาพ");}
  }
+
+ void startLive(){
+  if(!liveWanted||livePanel!=null)return;
+  final int epoch=++liveEpoch;
+  livePanel=new android.widget.FrameLayout(this);
+  livePanel.setBackgroundColor(0xfffde7ef);
+  liveTexture=new android.view.TextureView(this);
+  livePanel.addView(liveTexture,new android.widget.FrameLayout.LayoutParams(-1,-1));
+  liveText=new android.widget.TextView(this);liveText.setTextSize(19);liveText.setTextColor(0xff813955);liveText.setBackgroundColor(0xeefde7ef);liveText.setPadding(16,12,16,12);
+  liveText.setText("กำลังเตรียมกล้องและชุดภาษา…");
+  android.widget.FrameLayout.LayoutParams caption=new android.widget.FrameLayout.LayoutParams(-1,-2,android.view.Gravity.BOTTOM);
+  livePanel.addView(liveText,caption);
+  int w=root.getWidth(),h=root.getHeight();
+  android.widget.FrameLayout.LayoutParams box=new android.widget.FrameLayout.LayoutParams((int)(w*.96),(int)(h*.52));box.leftMargin=(int)(w*.02);box.topMargin=(int)(h*.275);
+  root.addView(livePanel,box);
+  liveReader=TextRecognition.getClient(new ChineseTextRecognizerOptions.Builder().build());
+  liveTranslator=Translation.getClient(new TranslatorOptions.Builder().setSourceLanguage(TranslateLanguage.CHINESE).setTargetLanguage(TranslateLanguage.THAI).build());
+  liveReady=false;lastLiveText="";frameBusy=false;
+  liveTranslator.downloadModelIfNeeded(new DownloadConditions.Builder().build()).addOnSuccessListener(v->{if(epoch==liveEpoch){liveReady=true;liveText.setText("ส่องข้อความจีน คำแปลไทยจะแสดงอัตโนมัติ");}}).addOnFailureListener(e->{if(epoch==liveEpoch)liveText.setText("ดาวน์โหลดชุดภาษาไม่ได้ กรุณาตรวจอินเทอร์เน็ตแล้วเปิดหน้านี้ใหม่");});
+  liveTexture.setSurfaceTextureListener(new android.view.TextureView.SurfaceTextureListener(){
+   public void onSurfaceTextureAvailable(android.graphics.SurfaceTexture surface,int width,int height){
+    try{
+     int cameraId=0;android.hardware.Camera.CameraInfo info=new android.hardware.Camera.CameraInfo();
+     for(int n=0;n<android.hardware.Camera.getNumberOfCameras();n++){android.hardware.Camera.getCameraInfo(n,info);if(info.facing==android.hardware.Camera.CameraInfo.CAMERA_FACING_BACK){cameraId=n;break;}}
+     android.hardware.Camera.getCameraInfo(cameraId,info);liveRotation=info.orientation;
+     liveCamera=android.hardware.Camera.open(cameraId);
+     android.hardware.Camera.Parameters p=liveCamera.getParameters();
+     android.hardware.Camera.Size chosen=null;
+     for(android.hardware.Camera.Size size:p.getSupportedPreviewSizes()){if(size.width<=1280&&(chosen==null||size.width>chosen.width))chosen=size;}
+     if(chosen!=null)p.setPreviewSize(chosen.width,chosen.height);
+     p.setPreviewFormat(android.graphics.ImageFormat.NV21);
+     if(p.getSupportedFocusModes().contains(android.hardware.Camera.Parameters.FOCUS_MODE_CONTINUOUS_PICTURE))p.setFocusMode(android.hardware.Camera.Parameters.FOCUS_MODE_CONTINUOUS_PICTURE);
+     liveCamera.setParameters(p);liveCamera.setDisplayOrientation(liveRotation);liveCamera.setPreviewTexture(surface);
+     liveCamera.setPreviewCallback((data,camera)->analyzeLive(data,camera,epoch));liveCamera.startPreview();
+    }catch(Exception e){if(epoch==liveEpoch)liveText.setText("เปิดกล้องสดไม่ได้: "+e.getClass().getSimpleName());}
+   }
+   public void onSurfaceTextureSizeChanged(android.graphics.SurfaceTexture s,int w,int h){}
+   public boolean onSurfaceTextureDestroyed(android.graphics.SurfaceTexture s){releaseLiveCamera();return true;}
+   public void onSurfaceTextureUpdated(android.graphics.SurfaceTexture s){}
+  });
+ }
+ void analyzeLive(byte[] data,android.hardware.Camera camera,int epoch){
+  if(epoch!=liveEpoch||!liveReady||frameBusy||System.currentTimeMillis()-lastFrame<1200)return;
+  frameBusy=true;lastFrame=System.currentTimeMillis();
+  android.hardware.Camera.Size size=camera.getParameters().getPreviewSize();
+  InputImage image=InputImage.fromByteArray(data.clone(),size.width,size.height,liveRotation,InputImage.IMAGE_FORMAT_NV21);
+  liveReader.process(image).addOnSuccessListener(result->{
+   if(epoch!=liveEpoch)return;
+   String text=result.getText().trim();
+   if(text.isEmpty()){lastLiveText="";liveText.setText("ส่องข้อความจีนให้ชัด");frameBusy=false;return;}
+   if(text.equals(lastLiveText)){frameBusy=false;return;}
+   liveText.setText(text+"\nกำลังแปล…");
+   liveTranslator.translate(text).addOnSuccessListener(out->{if(epoch==liveEpoch){lastLiveText=text;liveText.setText(text+"\n\n"+out);frameBusy=false;}}).addOnFailureListener(e->{if(epoch==liveEpoch){liveText.setText("แปลไม่สำเร็จ กำลังลองใหม่");frameBusy=false;}});
+  }).addOnFailureListener(e->{if(epoch==liveEpoch){liveText.setText("อ่านข้อความไม่ได้ ลองส่องให้ใกล้ขึ้น");frameBusy=false;}});
+ }
+ void releaseLiveCamera(){if(liveCamera!=null){liveCamera.setPreviewCallback(null);liveCamera.stopPreview();liveCamera.release();liveCamera=null;}}
+ void stopLive(){liveEpoch++;releaseLiveCamera();if(livePanel!=null){root.removeView(livePanel);livePanel=null;}if(liveReader!=null){liveReader.close();liveReader=null;}if(liveTranslator!=null){liveTranslator.close();liveTranslator=null;}frameBusy=false;}
+ @Override protected void onPause(){stopLive();super.onPause();}
+ @Override protected void onResume(){super.onResume();if(liveWanted&&checkSelfPermission(android.Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED)root.post(()->startLive());}
  public void onBackPressed(){if(web!=null)web.evaluateJavascript("window.backPage()",null);}
  protected void onDestroy(){if(speechRecognizer!=null){speechRecognizer.cancel();speechRecognizer.destroy();}for(Translator tr:translatorCache.values())tr.close();translatorCache.clear();readyPairs.clear();downloadingPairs.clear();waitingTranslations.clear();if(tts!=null){tts.stop();tts.shutdown();}super.onDestroy();}
 }
