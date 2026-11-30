@@ -30,7 +30,8 @@ public class MainActivity extends Activity {
  boolean liveWanted=false,frameBusy=false,liveReady=false;
  int liveEpoch=0,liveRotation=90;
  long lastFrame=0;
- String lastLiveText="";
+ String lastLiveText="",lastLiveOutput="";
+ android.widget.ScrollView liveScroll;
  com.google.mlkit.vision.text.TextRecognizer liveReader;
  Translator liveTranslator;
  WebView web;
@@ -240,6 +241,7 @@ public class MainActivity extends Activity {
  void sendSpeechError(String s){web.post(()->web.evaluateJavascript("window.onSpeechError("+JSONObject.quote(s)+")",null));}
  @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){
   super.onRequestPermissionsResult(r,p,g);
+  if(r==31){if(g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED&&liveWanted)startLive();else cameraError("กรุณาอนุญาตกล้องเพื่อแปลภาพสด");}
   if(r==MIC_PERMISSION){if(g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED)startSpeechRecognition();else sendSpeechError("กรุณาอนุญาตใช้ไมโครโฟนในการแปลเสียง");}
  }
  void sendTranslation(String text,String error,String requestId){
@@ -283,14 +285,14 @@ public class MainActivity extends Activity {
   livePanel.addView(liveTexture,new android.widget.FrameLayout.LayoutParams(-1,-1));
   liveText=new android.widget.TextView(this);liveText.setTextSize(19);liveText.setTextColor(0xff813955);liveText.setBackgroundColor(0xeefde7ef);liveText.setPadding(16,12,16,12);
   liveText.setText("กำลังเตรียมกล้องและชุดภาษา…");
-  android.widget.FrameLayout.LayoutParams caption=new android.widget.FrameLayout.LayoutParams(-1,-2,android.view.Gravity.BOTTOM);
-  livePanel.addView(liveText,caption);
+  android.widget.FrameLayout.LayoutParams caption=new android.widget.FrameLayout.LayoutParams(-1,(int)(root.getHeight()*.26),android.view.Gravity.BOTTOM);
+  liveScroll=new android.widget.ScrollView(this);liveScroll.setFillViewport(true);liveScroll.setBackgroundColor(0xfafde7ef);liveScroll.addView(liveText);livePanel.addView(liveScroll,caption);
   int w=root.getWidth(),h=root.getHeight();
   android.widget.FrameLayout.LayoutParams box=new android.widget.FrameLayout.LayoutParams((int)(w*.96),(int)(h*.52));box.leftMargin=(int)(w*.02);box.topMargin=(int)(h*.275);
   root.addView(livePanel,box);
   liveReader=TextRecognition.getClient(new ChineseTextRecognizerOptions.Builder().build());
   liveTranslator=Translation.getClient(new TranslatorOptions.Builder().setSourceLanguage(TranslateLanguage.CHINESE).setTargetLanguage(TranslateLanguage.THAI).build());
-  liveReady=false;lastLiveText="";frameBusy=false;
+  liveReady=false;lastLiveText="";lastLiveOutput="";frameBusy=false;
   liveTranslator.downloadModelIfNeeded(new DownloadConditions.Builder().build()).addOnSuccessListener(v->{if(epoch==liveEpoch){liveReady=true;liveText.setText("ส่องข้อความจีน คำแปลไทยจะแสดงอัตโนมัติ");}}).addOnFailureListener(e->{if(epoch==liveEpoch)liveText.setText("ดาวน์โหลดชุดภาษาไม่ได้ กรุณาตรวจอินเทอร์เน็ตแล้วเปิดหน้านี้ใหม่");});
   liveTexture.setSurfaceTextureListener(new android.view.TextureView.SurfaceTextureListener(){
    public void onSurfaceTextureAvailable(android.graphics.SurfaceTexture surface,int width,int height){
@@ -324,8 +326,8 @@ public class MainActivity extends Activity {
    String text=result.getText().trim();
    if(text.isEmpty()){lastLiveText="";liveText.setText("ส่องข้อความจีนให้ชัด");frameBusy=false;return;}
    if(text.equals(lastLiveText)){frameBusy=false;return;}
-   liveText.setText(text+"\nกำลังแปล…");
-   liveTranslator.translate(text).addOnSuccessListener(out->{if(epoch==liveEpoch){lastLiveText=text;liveText.setText(text+"\n\n"+out);frameBusy=false;}}).addOnFailureListener(e->{if(epoch==liveEpoch){liveText.setText("แปลไม่สำเร็จ กำลังลองใหม่");frameBusy=false;}});
+   if(lastLiveOutput.isEmpty())liveText.setText("อ่านข้อความจีนแล้ว กำลังแปลเป็นภาษาไทย…");
+   liveTranslator.translate(text).addOnSuccessListener(out->{if(epoch==liveEpoch){lastLiveText=text;lastLiveOutput=out;liveText.setText("คำแปลภาษาไทย\n"+out+"\n\nต้นฉบับภาษาจีน\n"+text);liveScroll.scrollTo(0,0);frameBusy=false;}}).addOnFailureListener(e->{if(epoch==liveEpoch){liveText.setText("แปลไม่สำเร็จ กำลังลองใหม่");frameBusy=false;}});
   }).addOnFailureListener(e->{if(epoch==liveEpoch){liveText.setText("อ่านข้อความไม่ได้ ลองส่องให้ใกล้ขึ้น");frameBusy=false;}});
  }
  void releaseLiveCamera(){if(liveCamera!=null){liveCamera.setPreviewCallback(null);liveCamera.stopPreview();liveCamera.release();liveCamera=null;}}
