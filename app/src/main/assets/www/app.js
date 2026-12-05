@@ -25,8 +25,7 @@ function hit(x,y,w,h,label,fn,tab){
 function draw(){
  var h=document.getElementById('hotspots'), chat=document.getElementById('conversationView'), content=document.getElementById('themeContent');
  h.innerHTML='';content.innerHTML='';chat.classList.toggle('hidden',page!==1);
- if(page===1)hit(5,7,15,5.8,'ย้อนกลับ',backPage);
- else if(page>0)hit(1,page===3?1:5,16,7,'ย้อนกลับ',backPage);
+ if(page>0)hit(1,page===3?1:5,16,7,'ย้อนกลับ',backPage);
  if(page===0){
  [[0,31,47,20,'สนทนา',1],[58,36.7,41,16,'แปลจากกล้อง',2],
  [1,71.5,21,14,'วลีท่องเที่ยว',3],[22,71.5,19,14,'สถานที่ของฉัน',4],[41,71.5,19,14,'ประวัติและรายการโปรด',5],
