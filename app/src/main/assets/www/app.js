@@ -25,7 +25,8 @@ function hit(x,y,w,h,label,fn,tab){
 function draw(){
  var h=document.getElementById('hotspots'), chat=document.getElementById('conversationView'), content=document.getElementById('themeContent');
  h.innerHTML='';content.innerHTML='';chat.classList.toggle('hidden',page!==1);
- if(page>0)hit(1,page===3?1:5,16,7,'ย้อนกลับ',backPage);
+ if(page===1)hit(5,7,15,5.8,'ย้อนกลับ',backPage);
+ else if(page>0)hit(1,page===3?1:5,16,7,'ย้อนกลับ',backPage);
  if(page===0){
  [[0,31,47,20,'สนทนา',1],[58,36.7,41,16,'แปลจากกล้อง',2],
  [1,71.5,21,14,'วลีท่องเที่ยว',3],[22,71.5,19,14,'สถานที่ของฉัน',4],[41,71.5,19,14,'ประวัติและรายการโปรด',5],
@@ -160,9 +161,10 @@ function renderChat(){
  var box=document.getElementById('chatMessages');if(!box)return;
  box.innerHTML=chatLog.map(function(m){
    var result=m.status==='pending'?'กำลังแปล…':(m.error||m.result||'');
-   return '<article class="chatMessage"><small>'+escapeHTML(m.text)+'</small><div class="translatedText">'+escapeHTML(result)+'</div></article>';
+   return '<article class="chatMessage"><small class="chatSource" dir="auto">'+escapeHTML(m.text)+'</small><div class="translatedText">'+escapeHTML(result)+'</div></article>';
  }).join('');
- box.scrollTop=box.scrollHeight;
+ var latest=box.lastElementChild;
+ if(latest)box.scrollTop+=latest.getBoundingClientRect().top-box.getBoundingClientRect().top-2;
 }
 function saveChat(i){var m=chatLog[i];if(!m||!m.result)return;var cn=m.source==='th'?m.result:m.text,th=m.source==='th'?m.text:m.result;save(th,cn)}
 function escapeHTML(s){return String(s||'').replace(/[&<>"]/g,function(x){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[x]})}
@@ -172,7 +174,7 @@ window.lastSpoken='';
 window.onSpeechResult=function(s){var b=document.getElementById('micButton');if(b)b.classList.remove('recording');var status=document.getElementById('listenStatus');if(status){status.textContent=s?'ได้ยินแล้ว กำลังแปลเสียง…':'ไม่ได้ยินเสียงพูด ลองอีกครั้ง';status.classList.toggle('active',!!s)}if(s)sendText(s)};
 window.onSpeechError=function(message){var b=document.getElementById('micButton'),status=document.getElementById('listenStatus');if(b)b.classList.remove('recording');if(status){status.textContent=message;status.classList.add('active')}};
 window.onListeningStatus=function(message){var status=document.getElementById('listenStatus');if(status)status.textContent=message};
-window.onTranslationResult=function(out,error,requestId){if(requestId&&requestId===ocrRequestId){var raw=ocrText;ocrText='';ocrRequestId='';if(error){dialog('<h2>อ่านข้อความแล้ว</h2><div class="card">'+escapeHTML(raw)+'</div><p>'+escapeHTML(error)+'</p>');return}showOcrTranslation(raw,out);return}if(!pendingMessage||pendingMessage.requestId!==requestId)return;var m=pendingMessage;if(m.timer)clearTimeout(m.timer);m.status=error?'error':'done';m.error=error||'';m.result=out||'';pendingMessage=null;renderChat();requestAnimationFrame(function(){renderChat()});if(!error)saveToHistory(m,m.result);var s=document.getElementById('listenStatus');if(s){s.textContent=error?'แปลไม่สำเร็จ: '+error:'แปลเรียบร้อย';s.classList.remove('active')}};
+window.onTranslationResult=function(out,error,requestId){if(requestId&&requestId===ocrRequestId){var raw=ocrText;ocrText='';ocrRequestId='';if(error){dialog('<h2>อ่านข้อความแล้ว</h2><div class="card">'+escapeHTML(raw)+'</div><p>'+escapeHTML(error)+'</p>');return}showOcrTranslation(raw,out);return}if(!pendingMessage||pendingMessage.requestId!==requestId)return;var m=pendingMessage;if(m.timer)clearTimeout(m.timer);m.status=error?'error':'done';m.error=error||'';m.result=out||'';pendingMessage=null;renderChat();if(!error)saveToHistory(m,m.result);var s=document.getElementById('listenStatus');if(s){s.textContent=error?'แปลไม่สำเร็จ: '+error:'แปลเรียบร้อย';s.classList.remove('active')}};
 function showTranslation(cn,th){addHistory(cn,th);dialog('<h2>คำแปล</h2><div class="card"><b>'+escapeHTML(th)+'</b><hr>'+escapeHTML(cn)+'</div><button class="btn" onclick="speakEncoded(\''+encodeURIComponent(cn)+'\')">🔊 ฟังเสียงจีน</button> <button class="btn" onclick="saveEncoded(\''+encodeURIComponent(th)+'\',\''+encodeURIComponent(cn)+'\')">♡ บันทึก</button>')}
 function save(th,cn){th=String(th||'').trim();cn=String(cn||'').trim();if(!th||!cn)return;saved=readList('saved');var exists=saved.some(function(x){return String(x.th||x.t||'').trim()===th&&String(x.cn||'').trim()===cn});if(!exists){saved.unshift({th:th,cn:cn,time:new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})});try{localStorage.setItem('saved',JSON.stringify(saved))}catch(e){toast('พื้นที่บันทึกรายการโปรดเต็ม')}}toast('บันทึกประโยคแล้ว • '+saved.length+' รายการ')}
 function showPhraseList(){var s='<h2>ประโยคเที่ยว</h2>';dict.forEach(function(x){s+='<div class="card"><b>'+x[2]+'</b><p>'+x[1]+'</p><button class="btn" onclick="App.speak(\''+x[1]+'\')">ฟังเสียง</button> <button class="btn" onclick="save(\''+x[2]+'\',\''+x[1]+'\')">บันทึก</button></div>'});dialog(s)}

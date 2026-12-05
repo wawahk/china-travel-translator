@@ -55,3 +55,22 @@
 #resultLang{left:15.5%;width:17.4%;font-size:clamp(12px,3.76cqw,17px);top:45.7%}
 #inputLang[lang-length="long"]{letter-spacing:-.022em;transform:scaleX(.79)}
 #resultLang[lang-length="long"]{letter-spacing:-.015em;transform:scaleX(.91)}
+
+/* Conversation canvas: align live controls to the expanded result artwork. */
+.languageBar{left:11.5%;top:17.9%;width:77.8%;height:4.75%}
+.languageChip:first-child{padding-left:7%}
+.languageChip:last-child{padding-right:4%}
+.swapButton{width:15%}
+#inputLang{left:13.5%;top:24.32%;width:14.5%;height:2.85%}
+#resultLang{left:14.8%;top:39.08%;width:18.8%;height:2.86%}
+.typeDock{left:11.8%;top:28.25%;width:79%;height:6.7%;padding:0;gap:3%}
+.typeDock textarea{padding:4px 0}
+.sendButton{width:12%;height:67%;min-height:42px;background:transparent;border:0;color:transparent;border-radius:50%}
+.chatPanel{left:10.4%;top:42.55%;width:77.6%;height:22.4%;padding:2px 5px 5px;line-height:1.55;overscroll-behavior:contain}
+.chatMessage{margin:0 0 10px;padding:0 0 8px}
+.chatSource{display:block;font-size:.76em;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0 0 6px}
+.translatedText{white-space:pre-wrap;overflow-wrap:anywhere}
+.listenStatus{top:69.2%;left:15%;width:70%;z-index:1;pointer-events:none}
+.micHit{left:37.7%;top:70.2%;width:25.7%;height:9.8%}
+.toolHit{top:82.7%;height:7.2%;width:18.3%}
+.t1{left:9.3%}.t2{left:30%}.t3{left:51.5%}.t4{left:72.9%}

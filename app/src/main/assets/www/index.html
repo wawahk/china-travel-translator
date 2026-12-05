@@ -15,7 +15,7 @@
 <div class="languageBar"><button id="fromName" class="languageChip" onclick="setSource('th')"></button><button class="swapButton" onclick="swapSource()" aria-label="สลับภาษา">⇄</button><button id="toName" class="languageChip" onclick="setSource('zh')"></button></div>
 <span id="inputLang" class="panelLang"></span><span id="resultLang" class="panelLang"></span>
 <div class="typeDock"><textarea id="messageInput" aria-label="ข้อความที่ต้องการแปล" placeholder="พูดหรือพิมพ์ข้อความ" rows="2" enterkeyhint="send" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendTyped()}"></textarea><button class="sendButton" onclick="sendTyped()" aria-label="แปลข้อความ">➤</button></div>
-<div id="chatMessages" class="chatPanel" aria-live="polite"></div>
+<div id="chatMessages" class="chatPanel" tabindex="0" aria-label="คำแปล" aria-live="polite"></div>
 <div id="listenStatus" class="listenStatus" role="status"></div>
 <button id="micButton" class="convHit micHit" onclick="listen()" aria-label="กดพูดเพื่อแปล"></button>
 <button class="convHit toolHit t1" onclick="document.getElementById('messageInput').focus()" aria-label="พิมพ์ข้อความ"></button>
