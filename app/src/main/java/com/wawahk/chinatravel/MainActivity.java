@@ -31,7 +31,6 @@ public class MainActivity extends Activity {
  int liveEpoch=0,liveRotation=90;
  long lastFrame=0;
  String lastLiveText="",lastLiveOutput="";
- android.widget.ScrollView liveScroll;
  com.google.mlkit.vision.text.TextRecognizer liveReader;
  Translator liveTranslator;
  WebView web;
@@ -39,6 +38,8 @@ public class MainActivity extends Activity {
  static final int PICK=12,CAMERA=13,MIC_PERMISSION=30;
  ValueCallback<Uri[]> fileCallback;
  Uri cameraOutputUri,pendingGalleryUri;
+ double liveX=.08,liveY=.29,liveW=.84,liveH=.265;
+ double frac(double n,double fallback){return Double.isFinite(n)&&n>=0&&n<=1?n:fallback;}
  SpeechRecognizer speechRecognizer;
  String pendingLanguage="th";
  final Map<String,Translator> translatorCache=new HashMap<>();
@@ -66,8 +67,18 @@ public class MainActivity extends Activity {
 
  class Bridge {
   @JavascriptInterface public void startLiveCamera(){runOnUiThread(()->{liveWanted=true;if(checkSelfPermission(android.Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{android.Manifest.permission.CAMERA},31);else startLive();});}
+  @JavascriptInterface public void startLiveCameraIn(double x,double y,double w,double h){
+   runOnUiThread(()->{liveX=frac(x,.08);liveY=frac(y,.29);liveW=Math.max(.1,Math.min(1-liveX,frac(w,.84)));liveH=Math.max(.1,Math.min(1-liveY,frac(h,.265)));
+     if(checkSelfPermission(android.Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED){liveWanted=true;requestPermissions(new String[]{android.Manifest.permission.CAMERA},31);}
+     else {liveWanted=true;startLive();}
+   });
+  }
   @JavascriptInterface public void stopLiveCamera(){runOnUiThread(()->{liveWanted=false;stopLive();});}
 
+  @JavascriptInterface public void copyText(String s){runOnUiThread(()->{
+   android.content.ClipboardManager clipboard=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
+   if(clipboard!=null)clipboard.setPrimaryClip(android.content.ClipData.newPlainText("China Travel",s));
+  });}
   @JavascriptInterface public void speak(String s){runOnUiThread(()->{if(tts!=null)tts.speak(s,TextToSpeech.QUEUE_FLUSH,null,"cn");});}
   @JavascriptInterface public void listen(String lang){
    runOnUiThread(()->{
@@ -123,8 +134,12 @@ public class MainActivity extends Activity {
     .addOnSuccessListener(out->sendTranslation(out,null,request.id))
     .addOnFailureListener(e->sendTranslation(null,"แปลไม่สำเร็จ กรุณาลองอีกครั้ง",request.id));
   }
-  @JavascriptInterface public void downloadModels(){
-   String[] langs={TranslateLanguage.THAI,TranslateLanguage.CHINESE};
+  @JavascriptInterface public void downloadLanguage(String language){
+   if("th".equals(language))downloadLanguageList(new String[]{TranslateLanguage.THAI});
+   else if("zh".equals(language))downloadLanguageList(new String[]{TranslateLanguage.CHINESE});
+  }
+  @JavascriptInterface public void downloadModels(){ downloadLanguageList(new String[]{TranslateLanguage.THAI,TranslateLanguage.CHINESE}); }
+  void downloadLanguageList(String[] langs){
    for(String language:langs){
     Translator tr=Translation.getClient(new TranslatorOptions.Builder().setSourceLanguage(language).setTargetLanguage(language.equals(TranslateLanguage.THAI)?TranslateLanguage.CHINESE:TranslateLanguage.THAI).build());
     tr.downloadModelIfNeeded(new DownloadConditions.Builder().build())
@@ -306,11 +321,17 @@ public class MainActivity extends Activity {
   liveTexture=new android.view.TextureView(this);
   livePanel.addView(liveTexture,new android.widget.FrameLayout.LayoutParams(-1,-1));
   liveText=new android.widget.TextView(this);liveText.setTextSize(19);liveText.setTextColor(0xff813955);liveText.setBackgroundColor(0xeefde7ef);liveText.setPadding(16,12,16,12);
+  liveText.addTextChangedListener(new android.text.TextWatcher(){
+   public void beforeTextChanged(CharSequence t,int a,int n,int after){}
+   public void onTextChanged(CharSequence t,int a,int before,int n){
+    final String note=t.toString();
+    web.post(()->web.evaluateJavascript("if(window.onLiveCaption)window.onLiveCaption("+JSONObject.quote(note)+")",null));
+   }
+   public void afterTextChanged(android.text.Editable t){}
+  });
   liveText.setText("กำลังเตรียมกล้องและชุดภาษา…");
-  android.widget.FrameLayout.LayoutParams caption=new android.widget.FrameLayout.LayoutParams(-1,(int)(root.getHeight()*.26),android.view.Gravity.BOTTOM);
-  liveScroll=new android.widget.ScrollView(this);liveScroll.setFillViewport(true);liveScroll.setBackgroundColor(0xfafde7ef);liveScroll.addView(liveText);livePanel.addView(liveScroll,caption);
   int w=root.getWidth(),h=root.getHeight();
-  android.widget.FrameLayout.LayoutParams box=new android.widget.FrameLayout.LayoutParams((int)(w*.96),(int)(h*.52));box.leftMargin=(int)(w*.02);box.topMargin=(int)(h*.275);
+  android.widget.FrameLayout.LayoutParams box=new android.widget.FrameLayout.LayoutParams((int)(w*liveW),(int)(h*liveH));box.leftMargin=(int)(w*liveX);box.topMargin=(int)(h*liveY);
   root.addView(livePanel,box);
   liveReader=TextRecognition.getClient(new ChineseTextRecognizerOptions.Builder().build());
   liveTranslator=Translation.getClient(new TranslatorOptions.Builder().setSourceLanguage(TranslateLanguage.CHINESE).setTargetLanguage(TranslateLanguage.THAI).build());
@@ -349,7 +370,7 @@ public class MainActivity extends Activity {
    if(text.isEmpty()){lastLiveText="";liveText.setText("ส่องข้อความจีนให้ชัด");frameBusy=false;return;}
    if(text.equals(lastLiveText)){frameBusy=false;return;}
    if(lastLiveOutput.isEmpty())liveText.setText("อ่านข้อความจีนแล้ว กำลังแปลเป็นภาษาไทย…");
-   liveTranslator.translate(text).addOnSuccessListener(out->{if(epoch==liveEpoch){lastLiveText=text;lastLiveOutput=out;liveText.setText("คำแปลภาษาไทย\n"+out+"\n\nต้นฉบับภาษาจีน\n"+text);liveScroll.scrollTo(0,0);frameBusy=false;}}).addOnFailureListener(e->{if(epoch==liveEpoch){liveText.setText("แปลไม่สำเร็จ กำลังลองใหม่");frameBusy=false;}});
+   liveTranslator.translate(text).addOnSuccessListener(out->{if(epoch==liveEpoch){lastLiveText=text;lastLiveOutput=out;liveText.setText("คำแปลภาษาไทย\n"+out+"\n\nต้นฉบับภาษาจีน\n"+text);frameBusy=false;}}).addOnFailureListener(e->{if(epoch==liveEpoch){liveText.setText("แปลไม่สำเร็จ กำลังลองใหม่");frameBusy=false;}});
   }).addOnFailureListener(e->{if(epoch==liveEpoch){liveText.setText("อ่านข้อความไม่ได้ ลองส่องให้ใกล้ขึ้น");frameBusy=false;}});
  }
  void releaseLiveCamera(){if(liveCamera!=null){liveCamera.setPreviewCallback(null);liveCamera.stopPreview();liveCamera.release();liveCamera=null;}}
@@ -359,3 +380,4 @@ public class MainActivity extends Activity {
  public void onBackPressed(){if(web!=null)web.evaluateJavascript("window.backPage()",null);}
  protected void onDestroy(){if(speechRecognizer!=null){speechRecognizer.cancel();speechRecognizer.destroy();}for(Translator tr:translatorCache.values())tr.close();translatorCache.clear();readyPairs.clear();downloadingPairs.clear();waitingTranslations.clear();if(tts!=null){tts.stop();tts.shutdown();}super.onDestroy();}
 }
+

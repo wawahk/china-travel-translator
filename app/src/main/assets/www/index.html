@@ -2,34 +2,29 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#FDE7EF">
-<title>เที่ยวจีน อุ่นใจ</title>
-<link rel="stylesheet" href="style.css">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#FAEAF4">
+<title>China Travel</title><link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main id="stage">
-  <img id="screen" src="images/01_home.webp" alt="">
-  <div id="hotspots"></div>
-  <section id="conversationView" class="hidden" aria-label="หน้าสนทนา">
-    <button class="convHit backHit" onclick="go(0)" aria-label="ย้อนกลับ"></button>
-    <div class="languageBar">
-      <button id="fromLanguage" class="languageChip" onclick="setSource('th')"><span id="fromFlag">🇹🇭</span><span id="fromName">ไทย</span><span class="tinyChevron">⌄</span></button>
-      <button class="swapButton" onclick="swapSource()" aria-label="สลับภาษา">⇄</button>
-      <button id="toLanguage" class="languageChip" onclick="setSource('zh')"><span id="toFlag">🇨🇳</span><span id="toName">จีนกลาง</span><span class="tinyChevron">⌄</span></button>
-    </div>
-    <div id="chatMessages" class="chatPanel" aria-live="polite"></div>
-    <div id="listenStatus" class="listenStatus">พร้อมใช้งาน</div>
-    <div class="typeDock">
-      <input id="messageInput" type="text" placeholder="พิมพ์ข้อความที่ต้องการแปล" enterkeyhint="send" onkeydown="if(event.key==='Enter'){event.preventDefault();sendTyped()}">
-      <button class="sendButton" onclick="sendTyped()" aria-label="แปลข้อความ">➤</button>
-    </div>
-    <button id="micButton" class="convHit micHit" onclick="listen()" aria-label="กดพูดเพื่อแปล"></button>
-    <button class="convHit repeatHit" onclick="listen()" aria-label="พูดอีกครั้ง"></button>
-  </section>
-  <div id="dialog" class="hidden"><section><button class="close" onclick="closeDialog()">×</button><div id="dialogBody"></div></section></div>
-  <input id="photo" type="file" accept="image/*" hidden onchange="readPhoto(this)">
+<img id="screen" src="images/01_home.webp" alt="">
+<div id="themeContent"></div>
+<div id="hotspots"></div>
+<section id="conversationView" class="hidden" aria-label="หน้าสนทนา">
+<div class="languageBar"><button id="fromName" class="languageChip" onclick="setSource('th')"></button><button class="swapButton" onclick="swapSource()" aria-label="สลับภาษา">⇄</button><button id="toName" class="languageChip" onclick="setSource('zh')"></button></div>
+<span id="inputLang" class="panelLang"></span><span id="resultLang" class="panelLang"></span>
+<div class="typeDock"><textarea id="messageInput" aria-label="ข้อความที่ต้องการแปล" placeholder="พูดหรือพิมพ์ข้อความ" rows="2" enterkeyhint="send" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendTyped()}"></textarea><button class="sendButton" onclick="sendTyped()" aria-label="แปลข้อความ">➤</button></div>
+<div id="chatMessages" class="chatPanel" aria-live="polite"></div>
+<div id="listenStatus" class="listenStatus" role="status"></div>
+<button id="micButton" class="convHit micHit" onclick="listen()" aria-label="กดพูดเพื่อแปล"></button>
+<button class="convHit toolHit t1" onclick="document.getElementById('messageInput').focus()" aria-label="พิมพ์ข้อความ"></button>
+<button class="convHit toolHit t2" onclick="copyLatest()" aria-label="คัดลอกคำแปล"></button>
+<button class="convHit toolHit t3" onclick="speakLatest()" aria-label="ฟังเสียง"></button>
+<button class="convHit toolHit t4" onclick="favoriteLatest()" aria-label="บันทึกคำแปล"></button>
+</section>
+<div id="dialog" class="hidden"><section role="dialog" aria-modal="true"><button class="close" onclick="closeDialog()" aria-label="ปิด">×</button><div id="dialogBody"></div></section></div>
+<input id="photo" type="file" accept="image/*" hidden onchange="readPhoto(this)">
 </main>
 <script src="app.js"></script>
-</body>
-</html>
+</body></html>
