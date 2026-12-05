@@ -23,9 +23,23 @@
 #cameraPanel{position:absolute;left:11%;top:74.4%;width:78%;height:17%;overflow:auto;font-size:clamp(13px,4cqw,19px);pointer-events:auto;white-space:pre-wrap}
 #cameraStatus{margin:0 0 5px;font-weight:600}#cameraResult{white-space:pre-wrap}
 .themeSearch{display:block;position:absolute;top:32.7%;left:19.5%;width:60%;height:4.8%;pointer-events:auto}
-.themeSearch input{width:100%;height:100%;border:0;border-radius:8px;background:#fcebf2;padding:0 4px;font-size:clamp(12px,4.1cqw,19px);outline:0}.themeSearch input::placeholder{color:#945878}
+.themeSearch input{display:block;width:100%;height:100%;box-sizing:border-box;border:0;border-radius:0;box-shadow:none;appearance:none;-webkit-appearance:none;background:transparent;padding:0 4px;font-size:clamp(14px,4.65cqw,21px);outline:0}.themeSearch input::placeholder{color:#945878}
 .themeList{position:absolute;pointer-events:auto;left:7%;width:86%;background:linear-gradient(150deg,#fdf1f5,#f5e6f3);border:1px solid #edc9dc;border-radius:16px;box-shadow:inset 0 0 11px #fff;text-align:center;overflow:auto;padding:4px 6px;font-size:clamp(12px,4cqw,19px);scrollbar-width:thin}
 #themePhrases{top:55.8%;height:36.5%}#themeArchive{top:33.2%;height:54%;left:7%;width:86%}
 .themeRow{display:flex;align-items:center;text-align:left;gap:4px;padding:7px 4px;border-radius:14px;background:#fff8fcba;border:1px solid #efd5e3;margin:4px 0}.themeRowText{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.42}.themeRowText[lang],.themeRowText [lang]{color:#785e98;font-family:system-ui,sans-serif}.miniAction{width:clamp(29px,10cqw,42px);height:clamp(29px,10cqw,42px);display:grid;place-content:center;flex-shrink:0;border-radius:50%;border:1px solid #eac2db;background:#fff2fa;padding:0;font-size:clamp(17px,5.5cqw,22px)}
 .addressCaption{display:block;position:absolute;left:38%;top:43.5%;width:32%;height:4.8%;background:#fff6fa;border-radius:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(11px,3.6cqw,16px);padding:3px 5px}.themeAddress{white-space:pre-wrap;overflow-wrap:anywhere}
 .tempCopy{position:fixed;top:-500px;left:0}
+
+/* The art supplies the original plaque, trim and glass. Text is rendered once. */
+.languageBar{left:15.7%;top:20.9%;width:71.2%;height:5.3%}
+.languageChip,.swapButton,.panelLang{background:transparent;border:0;box-shadow:none;white-space:nowrap;line-height:1;display:grid;place-items:center}
+.languageChip{width:41%;height:100%;font-size:clamp(12px,4.5cqw,20px);font-weight:700;padding:0 0 0 4px}
+.languageChip:last-child{background:transparent;padding:0 4px 0 0}
+.swapButton{width:15%;height:100%;padding:0;font-size:0;color:transparent;background:transparent}
+.panelLang{left:13%;top:28.31%;width:13.4%;height:2.58%;padding:0;font-size:clamp(10px,3.5cqw,15px);color:#fff8fc;text-shadow:0 1px #8d577e7a;font-weight:700;z-index:1}
+#resultLang{left:13%;top:45.62%;width:19.1%;height:2.58%;background:transparent}
+.typeDock{background:transparent}
+.typeDock textarea{font-size:clamp(12px,4.4cqw,18px)}
+.chatPanel{background:transparent}
+.languageChip:first-child{padding-left:10px}
+#inputLang{left:14.2%;width:13.2%;font-size:clamp(9px,3.17cqw,14px)}
