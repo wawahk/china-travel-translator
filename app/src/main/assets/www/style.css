@@ -43,3 +43,15 @@
 .chatPanel{background:transparent}
 .languageChip:first-child{padding-left:10px}
 #inputLang{left:14.2%;width:13.2%;font-size:clamp(9px,3.17cqw,14px)}
+
+/* Exclude the blossom and outer trim from the live text area. */
+.panelLang{line-height:1.18}
+#inputLang{left:15.4%;width:12.6%;font-size:clamp(9px,2.98cqw,14px)}
+#resultLang{left:15.5%;width:17.4%;font-size:clamp(10px,3.16cqw,14px)}
+
+/* Fit the live label inside the floral badge's usable face, not over its petals. */
+.panelLang{display:flex;justify-content:center;align-items:center;line-height:1.1;white-space:nowrap}
+#inputLang{left:14.8%;width:12.9%;font-size:clamp(11px,3.57cqw,16px);top:28.32%}
+#resultLang{left:15.5%;width:17.4%;font-size:clamp(12px,3.76cqw,17px);top:45.7%}
+#inputLang[lang-length="long"]{letter-spacing:-.022em;transform:scaleX(.79)}
+#resultLang[lang-length="long"]{letter-spacing:-.015em;transform:scaleX(.91)}

@@ -106,7 +106,7 @@ var chatLog=[],pendingMessage=null;
 function setSource(lang){
  sourceLang=lang;
  var names=lang==='th'?['ไทย','จีนกลาง']:['จีนกลาง','ไทย'];
- ['fromName','toName','inputLang','resultLang'].forEach(function(id,i){var e=document.getElementById(id);if(e)e.textContent=names[i%2]});
+ ['fromName','toName','inputLang','resultLang'].forEach(function(id,i){var e=document.getElementById(id);if(e){e.textContent=names[i%2];e.setAttribute('lang-length',names[i%2]==='จีนกลาง'?'long':'short')}});
 }
 function swapSource(){setSource(sourceLang==='th'?'zh':'th')}
 function listen(){if(!window.App)return;var s=document.getElementById('listenStatus'),b=document.getElementById('micButton');if(s){s.textContent='กำลังเตรียมไมโครโฟน…';s.classList.add('active')}if(b)b.classList.add('recording');App.listen(sourceLang)}
