@@ -99,8 +99,7 @@ public class MainActivity extends Activity {
    runOnUiThread(()->translateOnMain(text,source,requestId));
   }
   void translateOnMain(String text,String source,String requestId){
-   String quick=requestId.startsWith("ocr-")?null:quickTranslate(text,source);
-   if(quick!=null){sendTranslation(quick,null,requestId);return;}
+   // Preserve the complete source. Never replace it based on a keyword.
    String from=source.equals("zh")?TranslateLanguage.CHINESE:TranslateLanguage.THAI;
    String to=source.equals("zh")?TranslateLanguage.THAI:TranslateLanguage.CHINESE;
    String key=from+"->"+to;
@@ -170,60 +169,6 @@ public class MainActivity extends Activity {
  }
 
  
- String quickTranslate(String text,String source){
-  String raw=text==null?"":java.text.Normalizer.normalize(text,java.text.Normalizer.Form.NFC);
-  String s=raw.replaceAll("[\\s\\u200B-\\u200D\\uFEFF\\u00A0]+","").toLowerCase(Locale.ROOT);
-   boolean eatingQuestion=s.matches(".*กิน(?:อันนี้|จานนี้|เมนูนี้|อาหารนี้|สิ่งนี้)?ได้(?:ไหม|มั้ย|หรือเปล่า|หรือไม่).*");
-   if("zh".equals(source)){
-   if((s.contains("我食素")||s.contains("食素")||s.contains("素食者")||s.contains("我吃素"))&&(s.contains("可以吃")||s.contains("能吃吗")||s.contains("能不能吃")))return "ฉันกินเจ/มังสวิรัติค่ะ จานนี้ฉันกินได้ไหมคะ";
-   if((s.contains("我吃素")||s.contains("素食"))&&(s.contains("可以吃")||s.contains("能吃吗")||s.contains("能不能吃")))return "ฉันกินมังสวิรัติค่ะ จานนี้ฉันกินได้ไหมคะ";
-   if((s.contains("我吃纯素")||s.contains("纯素"))&&(s.contains("可以吃")||s.contains("能吃吗")||s.contains("能不能吃")))return "ฉันกินวีแกนค่ะ จานนี้ฉันกินได้ไหมคะ";
-   if(s.contains("五辛")||s.contains("五荤")){if(s.contains("哪些")||s.contains("包括"))return "ผักฉุน 5 อย่างมีอะไรบ้างคะ";if(s.contains("不要放")||s.contains("不放")||s.contains("不吃"))return "กรุณาไม่ใส่ผักฉุน 5 อย่างค่ะ";if(s.contains("有")||s.contains("含"))return "มีผักฉุน 5 อย่างไหมคะ";return "ผักฉุน 5 อย่าง";}
-    if(s.contains("洗手间")||s.contains("厕所"))return "ห้องน้ำอยู่ที่ไหน";
-   if(s.contains("多少钱")||s.contains("价格"))return "อันนี้ราคาเท่าไหร่";
-   if(s.contains("出租车")||s.contains("打车"))return "ช่วยเรียกแท็กซี่ให้หน่อย";
-   if(s.contains("酒店")||s.contains("宾馆"))return "โรงแรม";
-   if(s.contains("谢谢"))return "ขอบคุณ";
-   if(s.contains("请结账")||s.contains("买单"))return "คิดเงินด้วยค่ะ";
-   if(s.contains("这道菜")&&s.contains("纯素"))return "อาหารจานนี้เป็นวีแกนไหมคะ";
-   if(s.contains("这道菜")&&s.contains("素食"))return "อาหารจานนี้เป็นมังสวิรัติไหมคะ";
-   if((s.contains("我食素")||s.contains("食素")||s.contains("我吃素"))&&s.contains("这道菜"))return "เมนูนี้คนกินเจกินได้ไหมคะ";
-   if(s.equals("我吃纯素"))return "ฉันกินวีแกนค่ะ";
-   if(s.equals("我吃素"))return "ฉันกินมังสวิรัติค่ะ";
-   if(s.equals("我食素")||s.equals("食素"))return "ฉันกินเจค่ะ";
-   if(s.equals("素食者"))return "คนกินเจ/มังสวิรัติ";
-   if(s.equals("斋菜")||s.equals("素食"))return "อาหารเจ/มังสวิรัติ";
-   if(s.equals("素食"))return "อาหารมังสวิรัติ";
-   if(s.equals("纯素"))return "อาหารวีแกน";
-   if(s.contains("不要辣"))return "ไม่เผ็ด";
-  }else{
-   if(s.contains("ผักฉุน")&&(s.contains("5อย่าง")||s.contains("ห้าอย่าง"))){if(s.contains("อะไรบ้าง")||s.contains("มีอะไร"))return "请问五辛包括哪些？";if(s.contains("ไม่ใส่")||s.contains("ห้ามใส่")||s.contains("ไม่กิน"))return "请不要放五辛。";if(s.contains("มี")||s.contains("ไหม"))return "请问有五辛吗？";return "五辛";}
-   if((s.contains("กินเจ")||s.contains("คนกินเจ"))&&eatingQuestion)return "我食素，这道菜我可以吃吗？";
-   if(s.contains("มังสวิรัติ")&&eatingQuestion)return "我吃素，这道菜我可以吃吗？";
-   if(s.contains("วีแกน")&&eatingQuestion)return "我吃纯素，这道菜我可以吃吗？";
-   if(s.equals("ฉันกินเจ")||s.equals("ฉันกินเจค่ะ")||s.equals("ฉันกินเจครับ"))return "我食素，不吃肉、海鲜、鸡蛋和奶，也不吃五辛（葱、蒜、韭菜、洋葱等）。";
-   if(s.equals("ฉันกินมังสวิรัติ")||s.equals("ฉันกินมังสวิรัติค่ะ")||s.equals("ฉันกินมังสวิรัติครับ"))return "我吃素。";
-   if(s.equals("ฉันกินวีแกน")||s.equals("ฉันกินวีแกนค่ะ")||s.equals("ฉันกินวีแกนครับ"))return "我吃纯素。";
-   if(s.equals("อาหารเจ")||s.equals("เมนูเจ"))return "素食";
-   if(s.equals("อาหารมังสวิรัติ"))return "素食";
-   if(s.equals("อาหารวีแกน"))return "纯素食";
-   if(s.contains("ห้องน้ำ")||s.contains("ห้องสุขา")||s.contains("ห้องส้วม")||s.contains("สุขา"))return "你好，请问洗手间怎么走？";
-   if(s.contains("ราคา")||s.contains("เท่าไหร่")||s.contains("กี่บาท"))return "这个多少钱？";
-   if(s.contains("โรงแรม"))return "请带我去这家酒店";
-   if(s.contains("แท็กซี่")||s.contains("เรียกรถ"))return "请帮我叫出租车";
-   if(s.contains("เช็กอิน")||s.contains("เช็คอิน"))return "我要办理入住";
-   if(s.contains("ขอบคุณ"))return "谢谢";
-   if(s.contains("น้ำซุป")&&s.contains("เจ"))return "这个汤底是纯素的吗？";
-   if(s.contains("ไข่")&&s.contains("นม"))return "这道菜含鸡蛋或奶吗？";
-   if(s.contains("น้ำมันหมู")||s.contains("น้ำซุปไก่")||s.contains("น้ำมันหอย")||s.contains("น้ำปลา"))return "请不要用猪油、鸡汤、鱼露或蚝油。";
-   if(s.contains("หอม")&&s.contains("กระเทียม"))return "请不要放葱、蒜、韭菜和洋葱。";
-   if(s.contains("มีอาหารเจ")||s.contains("มีเมนูเจ"))return "有斋菜吗？";
-   if(s.contains("ไม่เผ็ด"))return "不要辣";
-   if(s.contains("คิดเงิน")||s.contains("จ่ายเงิน"))return "请结账";
-  }
-  return null;
- }
-
  void startSpeechRecognition(){
   if(!SpeechRecognizer.isRecognitionAvailable(this)){sendSpeechError("เครื่องนี้ไม่มีบริการรู้จำเสียง กรุณาตรวจสอบบริการเสียงของ Android");return;}
   try{

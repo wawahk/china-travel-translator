@@ -2,7 +2,7 @@ function readList(key){try{var v=JSON.parse(localStorage.getItem(key)||'[]');ret
 var imgs=['01_home','02_conversation','03_camera','04_phrases','05_places','06_history','07_emergency','08_settings'],page=0,sourceLang='th',ocrText='',currentArchiveItems=[];
 var saved=readList('saved'),translationHistory=readList('history'),places=readPlaces();
 var ocrRequestId='';
-var dict=[['ห้องน้ำ','请问洗手间在哪里？','ขอถามหน่อยค่ะ ห้องน้ำอยู่ที่ไหน?'],['ราคา','这个多少钱？','อันนี้ราคาเท่าไหร่?'],['โรงแรม','请带我去这家酒店','ช่วยพาฉันไปโรงแรมนี้'],['แท็กซี่','请帮我叫出租车','ช่วยเรียกแท็กซี่ให้หน่อย'],['เช็กอิน','我要办理入住','ฉันต้องการเช็กอิน'],['ช่วยเหลือ','我需要帮助','ฉันต้องการความช่วยเหลือ'],['ขอบคุณ','谢谢','ขอบคุณ'],['ไม่เผ็ด','不要辣','ไม่เผ็ด'],['คิดเงิน','请结账','คิดเงินด้วยค่ะ'],['ฉันกินมังสวิรัติ','我吃素。','ฉันกินมังสวิรัติค่ะ'],['ฉันกินเจ','我食素，不吃肉、海鲜、鸡蛋和奶，也不吃五辛（葱、蒜、韭菜、洋葱等）。','ฉันกินเจ ไม่กินเนื้อสัตว์ อาหารทะเล ไข่ นม หอม กระเทียม กุยช่าย และหัวหอมค่ะ'],['ฉันกินวีแกน','我吃纯素，不吃任何动物性食品，包括肉、海鲜、鸡蛋和奶。','ฉันกินวีแกน ไม่กินผลิตภัณฑ์จากสัตว์ รวมทั้งเนื้อ อาหารทะเล ไข่ และนมค่ะ'],['อาหารเจ','素食','อาหารเจ'],['เมนูเจ','素食菜单','เมนูอาหารเจ'],['อาหารมังสวิรัติ','素食','อาหารมังสวิรัติ'],['อาหารวีแกน','纯素食','อาหารวีแกน'],['ร้านอาหารเจ','素食餐厅','ร้านอาหารเจ'],['ร้านอาหารมังสวิรัติ','素食餐厅','ร้านอาหารมังสวิรัติ'],['ร้านอาหารวีแกน','纯素餐厅','ร้านอาหารวีแกน'],['เมนูนี้คนกินเจกินได้ไหม','我食素，这道菜我可以吃吗？','เมนูนี้คนกินเจกินได้ไหมคะ'],['จานนี้เป็นอาหารเจไหม','这道菜是素食吗？','อาหารจานนี้เป็นอาหารเจไหมคะ'],['จานนี้เป็นมังสวิรัติไหม','这道菜是素食的吗？','อาหารจานนี้เป็นมังสวิรัติไหมคะ'],['จานนี้เป็นวีแกนไหม','这道菜是纯素的吗？','อาหารจานนี้เป็นวีแกนไหมคะ'],['มีอาหารเจไหม','有素食吗？','มีอาหารเจไหมคะ'],['มีอาหารมังสวิรัติไหม','有素食菜吗？','มีอาหารมังสวิรัติไหมคะ'],['มีอาหารวีแกนไหม','有纯素菜吗？','มีอาหารวีแกนไหมคะ'],['จานนี้มีอะไรบ้าง','这道菜里都有什么？','จานนี้มีส่วนผสมอะไรบ้างคะ'],['จานนี้มีเนื้อสัตว์ไหม','这道菜里有肉吗？','จานนี้มีเนื้อสัตว์ไหมคะ'],['จานนี้มีอาหารทะเลไหม','这道菜里有海鲜吗？','จานนี้มีอาหารทะเลไหมคะ'],['จานนี้มีไข่หรือนมไหม','这道菜含鸡蛋或奶吗？','จานนี้มีไข่หรือนมไหมคะ'],['ไม่ใส่เนื้อ ไข่ หรือนม','请不要放肉、鸡蛋或奶。','กรุณาไม่ใส่เนื้อสัตว์ ไข่ หรือนมค่ะ'],['ไม่ใส่น้ำมันหมู น้ำซุปไก่ น้ำมันหอย','请不要用猪油、鸡汤、鱼露或蚝油。','กรุณาไม่ใช้น้ำมันหมู น้ำซุปไก่ น้ำปลา หรือน้ำมันหอยค่ะ'],['ไม่ใส่หอม กระเทียม กุยช่าย','请不要放葱、蒜、韭菜和洋葱。','กรุณาไม่ใส่ต้นหอม กระเทียม กุยช่าย หรือหัวหอมค่ะ'],['ช่วยแนะนำอาหารเจ','请给我推荐一道斋菜。','ช่วยแนะนำอาหารเจให้หน่อยค่ะ'],['ขอดูเมนูเจ','请给我看一下斋菜菜单。','ขอดูเมนูอาหารเจหน่อยค่ะ'],['น้ำซุปนี้เป็นเจไหม','这个汤底是纯素的吗？','น้ำซุปนี้เป็นอาหารเจไหมคะ'],['ผักฉุน 5 อย่าง','五辛','ผักฉุน 5 อย่าง'],['ผักฉุน 5 อย่างมีไหม','请问有五辛吗？','มีผักฉุน 5 อย่างไหมคะ'],['ผักฉุน 5 อย่างมีอะไรบ้าง','请问五辛包括哪些？','ผักฉุน 5 อย่างมีอะไรบ้างคะ'],['ฉันไม่กินผักฉุน 5 อย่าง','我不吃五辛。','ฉันไม่กินผักฉุน 5 อย่างค่ะ'],['ไม่ใส่ผักฉุน 5 อย่าง','请不要放五辛。','กรุณาไม่ใส่ผักฉุน 5 อย่างค่ะ']];
+var dict=[['ห้องน้ำ','请问洗手间在哪里？','ขอถามหน่อยค่ะ ห้องน้ำอยู่ที่ไหน?'],['ราคา','这个多少钱？','อันนี้ราคาเท่าไหร่?'],['โรงแรม','请带我去这家酒店','ช่วยพาฉันไปโรงแรมนี้'],['แท็กซี่','请帮我叫出租车','ช่วยเรียกแท็กซี่ให้หน่อย'],['เช็กอิน','我要办理入住','ฉันต้องการเช็กอิน'],['ช่วยเหลือ','我需要帮助','ฉันต้องการความช่วยเหลือ'],['ขอบคุณ','谢谢','ขอบคุณ'],['ไม่เผ็ด','不要辣','ขอไม่เผ็ด'],['คิดเงิน','请结账','คิดเงินด้วยค่ะ'],['ฉันกินมังสวิรัติ','我吃素。','ฉันกินมังสวิรัติค่ะ'],['ฉันกินเจ','我食素，不吃肉、海鲜、鸡蛋和奶，也不吃五辛（葱、蒜、韭菜、洋葱等）。','ฉันกินเจ ไม่กินเนื้อสัตว์ อาหารทะเล ไข่ นม หอม กระเทียม กุยช่าย และหัวหอมค่ะ'],['ฉันกินวีแกน','我吃纯素，不吃任何动物性食品，包括肉、海鲜、鸡蛋和奶。','ฉันกินวีแกน ไม่กินผลิตภัณฑ์จากสัตว์ รวมทั้งเนื้อ อาหารทะเล ไข่ และนมค่ะ'],['อาหารเจ','斋食（不含五辛）','อาหารเจ'],['เมนูเจ','斋食菜单（不含五辛）','เมนูอาหารเจ'],['อาหารมังสวิรัติ','素食','อาหารมังสวิรัติ'],['อาหารวีแกน','纯素食','อาหารวีแกน'],['ร้านอาหารเจ','供应不含五辛斋食的餐厅','ร้านอาหารเจ'],['ร้านอาหารมังสวิรัติ','素食餐厅','ร้านอาหารมังสวิรัติ'],['ร้านอาหารวีแกน','纯素餐厅','ร้านอาหารวีแกน'],['เมนูนี้คนกินเจกินได้ไหม','我食素，这道菜我可以吃吗？','เมนูนี้คนกินเจกินได้ไหมคะ'],['จานนี้เป็นอาหารเจไหม','这道菜是斋食吗？不含五辛吗？','อาหารจานนี้เป็นอาหารเจไหมคะ'],['จานนี้เป็นมังสวิรัติไหม','这道菜是素食吗？','อาหารจานนี้เป็นมังสวิรัติไหมคะ'],['จานนี้เป็นวีแกนไหม','这道菜是纯素的吗？','อาหารจานนี้เป็นวีแกนไหมคะ'],['มีอาหารเจไหม','有不含五辛的斋食吗？','มีอาหารเจไหมคะ'],['มีอาหารมังสวิรัติไหม','有素食菜吗？','มีอาหารมังสวิรัติไหมคะ'],['มีอาหารวีแกนไหม','有纯素菜吗？','มีอาหารวีแกนไหมคะ'],['จานนี้มีอะไรบ้าง','这道菜里都有什么？','จานนี้มีส่วนผสมอะไรบ้างคะ'],['จานนี้มีเนื้อสัตว์ไหม','这道菜里有肉吗？','จานนี้มีเนื้อสัตว์ไหมคะ'],['จานนี้มีอาหารทะเลไหม','这道菜里有海鲜吗？','จานนี้มีอาหารทะเลไหมคะ'],['จานนี้มีไข่หรือนมไหม','这道菜含鸡蛋或奶吗？','จานนี้มีไข่หรือนมไหมคะ'],['ไม่ใส่เนื้อ ไข่ หรือนม','请不要放肉、鸡蛋或奶。','กรุณาไม่ใส่เนื้อสัตว์ ไข่ หรือนมค่ะ'],['ไม่ใช้น้ำมันหมู น้ำซุปไก่ น้ำปลา น้ำมันหอย','请不要用猪油、鸡汤、鱼露或蚝油。','กรุณาไม่ใช้น้ำมันหมู น้ำซุปไก่ น้ำปลา หรือน้ำมันหอยค่ะ'],['ไม่ใส่ต้นหอม กระเทียม กุยช่าย หัวหอม','请不要放葱、蒜、韭菜和洋葱。','กรุณาไม่ใส่ต้นหอม กระเทียม กุยช่าย หรือหัวหอมค่ะ'],['ช่วยแนะนำอาหารเจ','请给我推荐一道斋菜。','ช่วยแนะนำอาหารเจให้หน่อยค่ะ'],['ขอดูเมนูเจ','请给我看一下斋菜菜单。','ขอดูเมนูอาหารเจหน่อยค่ะ'],['น้ำซุปนี้เป็นเจไหม','这个汤底是斋食吗？不含五辛吗？','น้ำซุปนี้เป็นอาหารเจไหมคะ'],['ผักฉุน 5 อย่าง','五辛','ผักฉุน 5 อย่าง'],['ผักฉุน 5 อย่างมีไหม','请问有五辛吗？','มีผักฉุน 5 อย่างไหมคะ'],['ผักฉุน 5 อย่างมีอะไรบ้าง','请问五辛包括哪些？','ผักฉุน 5 อย่างมีอะไรบ้างคะ'],['ฉันไม่กินผักฉุน 5 อย่าง','我不吃五辛。','ฉันไม่กินผักฉุน 5 อย่างค่ะ'],['ไม่ใส่ผักฉุน 5 อย่าง','请不要放五辛。','กรุณาไม่ใส่ผักฉุน 5 อย่างค่ะ']];
 function readPlaces(){try{return Object.assign({'โรงแรม':'','สนามบิน':'','จุดนัดพบ':''},JSON.parse(localStorage.places||'{}'))}catch(e){return {'โรงแรม':'','สนามบิน':'','จุดนัดพบ':''}}}
 var cameraTimer=0, archiveKind='history', phraseCategory='all', placeKeys=['โรงแรม','สนามบิน','จุดนัดพบ'];
 function go(n){
@@ -113,46 +113,75 @@ function listen(){if(!window.App)return;var s=document.getElementById('listenSta
 function sendTyped(){var input=document.getElementById('messageInput'),value=input.value.trim();if(!value)return;input.value='';input.blur();try{if(window.App&&typeof App.hideKeyboard==='function')App.hideKeyboard()}catch(e){}sendText(value)}
 function sendPreset(text){setSource('th');sendText(text)}
 function normalizePhrase(text){return String(text||'').normalize('NFC').toLowerCase().replace(/[\s\u200B-\u200D\uFEFF\u00A0.,!?;:，。！？、…“”‘’（）()\[\]{}]/g,'')}
-function findOfflinePhrase(text,source){
- var compact=normalizePhrase(text);
- function exactOrPolite(key){var k=normalizePhrase(key);return compact===k||compact===k+'ค่ะ'||compact===k+'คะ'||compact===k+'ครับ'||compact===k+'นะคะ'}
- if(source==='th'){
-  var eatingQuestion=/กิน(?:อันนี้|จานนี้|เมนูนี้|อาหารนี้|สิ่งนี้)?ได้(?:ไหม|มั้ย|หรือเปล่า|หรือไม่)/.test(compact);
-  if(/ผักฉุน.*(?:5|ห้า)|(?:5|ห้า).*ผักฉุน/.test(compact)){if(/อะไรบ้าง|มีอะไร/.test(compact))return ['ผักฉุน 5 อย่างมีอะไรบ้าง','请问五辛包括哪些？','ผักฉุน 5 อย่างมีอะไรบ้างคะ'];if(/ไม่ใส่|ห้ามใส่|ไม่กิน|ไม่เอา/.test(compact))return ['ไม่ใส่ผักฉุน 5 อย่าง','请不要放五辛。','กรุณาไม่ใส่ผักฉุน 5 อย่างค่ะ'];if(/มี|ใส่|กิน/.test(compact))return ['ผักฉุน 5 อย่างมีไหม','请问有五辛吗？','มีผักฉุน 5 อย่างไหมคะ'];return ['ผักฉุน 5 อย่าง','五辛','ผักฉุน 5 อย่าง'];}
-  if((compact.indexOf('กินเจ')>=0||compact.indexOf('คนกินเจ')>=0)&&eatingQuestion)return ['เมนูนี้คนกินเจกินได้ไหม','我食素，这道菜我可以吃吗？','เมนูนี้คนกินเจกินได้ไหมคะ'];
-  if(compact.indexOf('มังสวิรัติ')>=0&&eatingQuestion)return ['ฉันกินมังสวิรัติ','我吃素，这道菜我可以吃吗？','ฉันกินมังสวิรัติ อาหารจานนี้ฉันกินได้ไหมคะ'];
-  if(compact.indexOf('วีแกน')>=0&&eatingQuestion)return ['ฉันกินวีแกน','我吃纯素，这道菜我可以吃吗？','ฉันกินวีแกน อาหารจานนี้ฉันกินได้ไหมคะ'];
-  if(/อาหารจานนี้.*เจ|จานนี้.*อาหารเจ/.test(compact))return dict.find(function(x){return x[0]==='จานนี้เป็นอาหารเจไหม'});
-  if(/มี.*อาหารเจ|มี.*เมนูเจ/.test(compact))return dict.find(function(x){return x[0]==='มีอาหารเจไหม'});
-  if(/มี.*มังสวิรัติ/.test(compact))return dict.find(function(x){return x[0]==='มีอาหารมังสวิรัติไหม'});
-  if(/มี.*วีแกน/.test(compact))return dict.find(function(x){return x[0]==='มีอาหารวีแกนไหม'});
-  if(/ห้องน้ำ|ห้องสุขา|ห้องส้วม|สุขา/.test(compact))return ['ห้องน้ำ','你好，请问洗手间怎么走？','ห้องน้ำอยู่ที่ไหน?'];
-  if(/ราคา|เท่าไหร่|กี่บาท/.test(compact))return ['ราคา','这个多少钱？','อันนี้ราคาเท่าไหร่?'];
-  if(/โรงแรม/.test(compact))return dict.find(function(x){return x[0]==='โรงแรม'});
-  if(/แท็กซี่|เรียกรถ/.test(compact))return dict.find(function(x){return x[0]==='แท็กซี่'});
-  if(/เช็กอิน|เช็คอิน/.test(compact))return dict.find(function(x){return x[0]==='เช็กอิน'});
-  if(/ขอบคุณ/.test(compact))return dict.find(function(x){return x[0]==='ขอบคุณ'});
-  if(/ไม่เผ็ด/.test(compact))return dict.find(function(x){return x[0]==='ไม่เผ็ด'});
-  if(/คิดเงิน|จ่ายเงิน/.test(compact))return dict.find(function(x){return x[0]==='คิดเงิน'});
-  return dict.find(function(x){return exactOrPolite(x[0])});
+// Built-in phrases are an exact-match convenience, not a keyword translator.
+// Keep internal punctuation and all negations, quantities, and qualifiers.
+function translationKey(text,source){
+ var s=String(text||'').normalize('NFC').trim().replace(/[\s\u200B-\u200D\uFEFF\u00A0]+/g,'').replace(/？/g,'?').replace(/！/g,'!');
+ if(source==='th')s=s.replace(/(?:นะครับ|นะคะ|นะค่ะ|ครับ|ค่ะ|คะ)([.!?。]?)$/,'$1');
+ return s.replace(/[.。]+$/,'');
+}
+var exactTravelPairs=[
+ ['สวัสดี','你好'],['สวัสดีสวัสดี','你好你好'],['ขอบคุณ','谢谢'],
+ ['ห้องน้ำ','洗手间'],['ห้องสุขา','洗手间'],['ห้องน้ำอยู่ที่ไหน','洗手间在哪里？'],
+ ['ห้องน้ำไปทางไหน','洗手间怎么走？'],['ห้องน้ำปิดแล้ว อย่าเข้า','洗手间已经关了，请不要进去。'],
+ ['โรงแรม','酒店'],['แท็กซี่','出租车'],['ราคา','价格'],
+ ['อันนี้ราคาเท่าไหร่','这个多少钱？','อันนี้ราคาเท่าไหร่?'],['นี่ราคาเท่าไหร่','这个多少钱？','อันนี้ราคาเท่าไหร่?'],
+ ['ช่วยพาไปโรงแรมนี้','请带我去这家酒店','ช่วยพาฉันไปโรงแรมนี้'],
+ ['ช่วยเรียกรถแท็กซี่ให้หน่อย','请帮我叫出租车','ช่วยเรียกแท็กซี่ให้หน่อย'],
+ ['เช็กอิน','办理入住'],['เช็คอิน','办理入住'],
+ ['ไม่เผ็ด','不辣'],['ขอไม่เผ็ด','不要辣'],
+ ['คิดเงิน','请结账','คิดเงินด้วยค่ะ'],['จ่ายเงิน','付款'],
+ ['ฉันกินวีแกน','我吃纯素。'],['ฉันกินมังสวิรัติ','我吃素。','ฉันกินมังสวิรัติค่ะ'],
+ ['ฉันกินเจ','我吃斋，不吃五辛。'],
+ ['ฉันไม่ได้กินเจ','我不吃斋。'],
+ ['ฉันกินวีแกนแบบกินนมกับไข่','我吃蛋奶素，可以吃鸡蛋和奶制品。','ฉันกินมังสวิรัติแบบกินไข่และนมได้'],
+ ['ฉันกินมังสวิรัติแบบกินนมกับไข่','我吃蛋奶素，可以吃鸡蛋和奶制品。','ฉันกินมังสวิรัติแบบกินไข่และนมได้'],
+ ['ฉันกินมังสวิรัติแบบกินไข่และนมได้','我吃蛋奶素，可以吃鸡蛋和奶制品。'],
+ ['ฉันกินมังสวิรัติแต่ไม่กินไข่และนม','我吃素，但不吃鸡蛋，也不吃奶制品。'],
+ ['ฉันกินเจ แต่ไม่กินหอมและกระเทียม','我吃斋，但不吃葱和大蒜。'],
+ ['ไม่มีเมนูวีแกน','没有纯素菜单。'],
+ ['มีเมนูวีแกนไหม','有纯素菜单吗？'],
+ ['จานนี้มีผักฉุน 5 อย่าง','这道菜含五辛。'],
+ ['จานนี้ไม่มีผักฉุน 5 อย่าง','这道菜不含五辛。'],
+ ['จานนี้มีผักฉุน 5 อย่างไหม','这道菜含五辛吗？'],
+ ['ผักฉุน 5 อย่าง','五辛'],['ผักฉุนห้าอย่าง','五辛','ผักฉุน 5 อย่าง']
+];
+var exactTravelIndex=(function(){
+ var maps={th:new Map(),zh:new Map()};
+ function add(m,k,v){
+  if(!k)return;
+  if(!m.has(k))m.set(k,v);
+  else if(m.get(k)!==v)m.set(k,null);
  }
- if(/五辛|五荤/.test(compact)){if(/哪些|包括|什么/.test(compact))return ['ผักฉุน 5 อย่างมีอะไรบ้าง','请问五辛包括哪些？','ผักฉุน 5 อย่างมีอะไรบ้างคะ'];if(/不要放|不放|不吃|没有/.test(compact))return ['ไม่ใส่ผักฉุน 5 อย่าง','请不要放五辛。','กรุณาไม่ใส่ผักฉุน 5 อย่างค่ะ'];if(/有|含/.test(compact))return ['ผักฉุน 5 อย่างมีไหม','请问有五辛吗？','มีผักฉุน 5 อย่างไหมคะ'];return ['ผักฉุน 5 อย่าง','五辛','ผักฉุน 5 อย่าง'];}
- if((compact.indexOf('我食素')>=0||compact.indexOf('我吃素')>=0||compact.indexOf('食素')>=0||compact.indexOf('素食者')>=0)&&(/可以吃|能吃吗|能不能吃/.test(compact)))return ['เมนูนี้คนกินเจกินได้ไหม','我食素，这道菜我可以吃吗？','ฉันกินเจค่ะ จานนี้ฉันกินได้ไหมคะ'];
- if((compact.indexOf('我吃素')>=0||compact.indexOf('素食')>=0)&&compact.indexOf('可以吃')>=0)return ['จานนี้เป็นมังสวิรัติไหม','我吃素，这道菜我可以吃吗？','ฉันกินมังสวิรัติค่ะ จานนี้ฉันกินได้ไหมคะ'];
- if((compact.indexOf('我吃纯素')>=0||compact.indexOf('纯素')>=0)&&compact.indexOf('可以吃')>=0)return ['จานนี้เป็นวีแกนไหม','我吃纯素，这道菜我可以吃吗？','ฉันกินวีแกนค่ะ จานนี้ฉันกินได้ไหมคะ'];
- return dict.find(function(x){return exactOrPolite(x[1])});
+ function index(th,zh,back){
+  var a=translationKey(th,'th'), b=translationKey(zh,'zh');
+  add(maps.th,a,zh);add(maps.zh,b,back||th);
+  // Thai interrogative endings carry the question even without a question mark.
+  if(/[?]$/.test(b)&&/(?:ไหม|มั้ย|หรือไม่|หรือเปล่า|ที่ไหน|ทางไหน|เท่าไหร่|เท่าไร)$/.test(a))add(maps.th,a+'?',zh);
+ }
+ for(var i=0;i<dict.length;i++)index(dict[i][2],dict[i][1],dict[i][2]);
+ for(var j=0;j<exactTravelPairs.length;j++){
+  var p=exactTravelPairs[j];
+  index(p[0],p[1],p[2]);
+ }
+ return maps;
+})();
+function findOfflinePhrase(text,source){
+ var m=exactTravelIndex[source],value=m&&m.get(translationKey(text,source));
+ return value||null;
 }
 function addHistory(cn,th){translationHistory.unshift({cn:cn,th:th,time:new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})});if(translationHistory.length>200)translationHistory.length=200;try{localStorage.setItem('history',JSON.stringify(translationHistory))}catch(e){translationHistory=translationHistory.slice(0,50);try{localStorage.setItem('history',JSON.stringify(translationHistory))}catch(ignore){}}}function saveToHistory(m,result){var cn=m.source==='th'?result:m.text,th=m.source==='th'?m.text:result;addHistory(cn,th)}
 function sendText(text){
  var textValue=String(text||'').trim();if(!textValue)return;
- var direction=/[\u0E00-\u0E7F]/.test(textValue)?'th':(/[\u4E00-\u9FFF]/.test(textValue)?'zh':sourceLang);
+ var hasThai=/[\u0E01-\u0E5B]/.test(textValue), hasChinese=/[\u3400-\u9FFF\uF900-\uFAFF]/.test(textValue);
+ var direction=hasThai===hasChinese?sourceLang:(hasThai?'th':'zh');
  if(pendingMessage){if(pendingMessage.timer)clearTimeout(pendingMessage.timer);pendingMessage.status='error';pendingMessage.error='คำแปลก่อนหน้าตอบกลับช้า ยกเลิกคำขอเดิมแล้ว';pendingMessage=null}
  ocrRequestId='';
  var requestId='chat-'+Date.now()+'-'+Math.random().toString(36).slice(2);
  var msg={text:textValue,source:direction,status:'pending',requestId:requestId};chatLog.push(msg);pendingMessage=msg;renderChat();
  var status=document.getElementById('listenStatus');if(status){status.textContent='กำลังแปล…';status.classList.add('active')}
  var match=findOfflinePhrase(textValue,direction);
- if(match){msg.result=direction==='th'?match[1]:match[2];msg.status='done';pendingMessage=null;renderChat();saveToHistory(msg,msg.result);if(status){status.textContent='แปลแล้ว • ใช้ประโยคพื้นฐาน';status.classList.remove('active')}return}
+ if(match){msg.result=match;msg.status='done';pendingMessage=null;renderChat();saveToHistory(msg,msg.result);if(status){status.textContent='แปลแล้ว • ใช้ประโยคพื้นฐาน';status.classList.remove('active')}return}
  msg.timer=setTimeout(function(){if(pendingMessage!==msg)return;msg.status='error';msg.error='แปลไม่สำเร็จภายใน 20 วินาที ตรวจอินเทอร์เน็ตหรือชุดภาษา แล้วลองใหม่';pendingMessage=null;renderChat();if(status){status.textContent='แปลไม่สำเร็จ ลองอีกครั้ง';status.classList.remove('active')}},20000);
  try{App.translate(textValue,direction,requestId)}catch(e){clearTimeout(msg.timer);msg.status='error';msg.error='เปิดบริการแปลไม่สำเร็จ';pendingMessage=null;renderChat();if(status){status.textContent=msg.error;status.classList.remove('active')}}
 }
