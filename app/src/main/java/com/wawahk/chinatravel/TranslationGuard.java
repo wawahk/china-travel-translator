@@ -19,6 +19,29 @@ final class TranslationGuard {
         + "(?:\\s*[,，;；]?\\s*(แต่|แล้วก็|และ|ก็)?\\s*ไม่\\s*(?:กิน|ทาน|รับประทาน)\\s*("+FIVE_PUNGENT+"))?"
         + "\\s*(?:ค่ะ|คะ|ครับ|นะคะ|นะครับ)?\\s*[.!。！]?$");
 
+    private static final String DAIRY = "(?:ผลิตภัณฑ์นม|นมวัว|นม)";
+    private static final String EGG = "ไข่(?:ไก่)?";
+    private static final String CONJ_LIST = "\\s*(?:(?:และก็|และ|กับ)\\s*)?";
+    private static final String ALLOW_DAIRY_EGGS = "(?:(?<dairyA>"+DAIRY+")"+CONJ_LIST+EGG
+        +"|"+EGG+CONJ_LIST+"(?<dairyB>"+DAIRY+"))";
+    private static final Pattern DIET_PLUS = Pattern.compile(
+        "^(?<person>พวกเรา|เรา|ฉัน|ดิฉัน|ผม|หนู|ชั้น)?\\s*(?:กิน|ทาน|รับประทาน)\\s*(?:อาหาร\\s*)?(?<diet>เจ|มังสวิรัติ)"
+        +"\\s*(?:(?:แบบ|สูตร)(?:\\s*ที่)?\\s*)?(?:สามารถ\\s*)?(?:กิน|ทาน|ดื่ม|รับประทาน)\\s*"
+        +ALLOW_DAIRY_EGGS+"\\s*(?:ได้|ด้วย)?\\s*[,，;；]?\\s*(?<connector>แต่|แล้วก็|และ|ก็)?\\s*"
+        +"ไม่\\s*(?:กิน|ทาน|รับประทาน)\\s*"+FIVE_PUNGENT+"\\s*(?:ค่ะ|คะ|ครับ|นะคะ|นะครับ)?\\s*[.!。！]?$");
+    private static String dietWithDairyEggs(String raw) {
+        Matcher m=DIET_PLUS.matcher(raw);
+        if(!m.matches())return null;
+        String person=m.group("person"),dairy=m.group("dairyA");
+        boolean eggsFirst=dairy==null;
+        if(dairy==null)dairy=m.group("dairyB");
+        String subject=person==null?"":("เรา".equals(person)||"พวกเรา".equals(person)?"我们":"我");
+        String drink="ผลิตภัณฑ์นม".equals(dairy)?"吃奶制品":("นมวัว".equals(dairy)?"喝牛奶":"喝奶");
+        String foods=eggsFirst?"吃鸡蛋、"+drink:drink+"、吃鸡蛋";
+        String join="แต่".equals(m.group("connector"))?"但":(m.group("connector")==null?"":"也");
+        return subject+("เจ".equals(m.group("diet"))?"食素":"吃素食")+"，可以"+foods+"，"+join+"不吃五辛。";
+    }
+
     private static String dietClauses(String raw) {
         Matcher m=DIET_ONLY.matcher(raw);
         if(!m.matches()) return null;
@@ -37,6 +60,13 @@ final class TranslationGuard {
 
     private static void verifyDietFidelity(String from,String in,String out) throws IOException {
         if(!"th".equals(from)||!JAY.matcher(in).find()||in.contains("วีแกน"))return;
+        boolean sourceDairy=in.matches("(?s).*(?:กิน|ทาน|ดื่ม|รับประทาน|ใส่|มี)\\s*(?:ผลิตภัณฑ์นม|นม).*")
+            ||in.matches("(?s).*ไข่(?:ไก่)?\\s*(?:กับ|และ|หรือ)?\\s*(?:ผลิตภัณฑ์นม|นม).*");
+        boolean sourceEggs=in.contains("ไข่");
+        if((sourceDairy&&!out.matches("(?s).*(?:奶|乳制品|乳製品).*"))||
+           (sourceEggs&&!out.matches("(?s).*(?:蛋|卵).*"))||
+           (FIVE_SOURCE.matcher(in).find()&&!out.contains("五辛")))
+            throw new IOException("คำแปลตกข้อมูลเกี่ยวกับอาหาร กรุณาลองอีกครั้ง");
         if(STRICT_TARGET.matcher(out).find()||
             (!FIVE_SOURCE.matcher(in).find() && !in.contains("ฉุน") && out.contains("五辛"))||
             (!in.matches("(?s).*(?:แต่|ทว่า|อย่างไรก็ตาม|ถึงอย่างนั้น|แม้|ทั้งที่|กลับ).*") &&
@@ -49,7 +79,8 @@ final class TranslationGuard {
     static String dietaryStatement(String direction, String s) {
         if (!"th".equals(direction)) return null;
         final String raw = s.trim();
-        String composed=dietClauses(raw);
+        String composed=dietWithDairyEggs(raw);
+        if(composed==null)composed=dietClauses(raw);
         if(composed!=null)return composed;
         if (!SAFE_DIET.matcher(raw).matches()) return null;
         final String subject = raw.startsWith("เรา") || raw.startsWith("พวกเรา") ? "我们" : "我";
