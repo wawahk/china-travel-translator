@@ -20,6 +20,17 @@ final class TranslationGuardCheck {
         menu("มีเมนูเจไหม", "有素食菜单吗？");
         menu("ที่นี่มีเมนูเจหรือเปล่าคะ", "这里有素食菜单吗？");
         menu("ร้านคุณมีเมนูวีแกนไหมครับ", "你们店有纯素菜单吗？");
+        exact("ฉันกินเจไม่กินผัดฉุน 5 อย่าง", "我食素，不吃五辛。");
+        exact("ดิฉันทานอาหารเจ ไม่ทานผักฉุนทั้งห้าชนิดค่ะ", "我食素，不吃五辛。");
+        exact("พวกเรากินเจ แต่ไม่กินผักฉุน ๕ ประเภทครับ", "我们食素，但不吃五辛。");
+        exact("ทานเจและไม่ทานห้าฉุน", "食素，也不吃五辛。");
+        exact("ฉันกินวีแกน ไม่รับประทานผักฉุนห้าอย่าง", "我吃纯素，不吃五辛。");
+        for(String unrelated:new String[]{"ฉันกินเจไม่กินผักฉุน 4 อย่าง","ฉันกินเจไม่กินผัดฉุน 5 อย่างหรือเปล่า","เขาบอกว่าฉันกินเจไม่กินผักฉุนห้าชนิด","ฉันกินเจไม่กินผัดเผ็ด 5 อย่าง","ฉันกินเจไม่กินผักฉุน 5 อย่าง แต่มื้อเย็นจะกินไข่"}){
+            if(TranslationGuard.dietaryStatement("th",unrelated)!=null)throw new AssertionError("Overmatched: "+unrelated);
+        }
+        reject("ฉันกินเจไม่กินผัดฉุน 5 อย่าง", "我不吃五种辛菜，但吃纯素食物。");
+        reject("ฉันกินเจ", "我食素，不吃五辛。");
+        reject("ฉันกินเจ ร้านนี้มีเมนูอะไรบ้าง", "我只吃素，你们有什么菜？");
         verifyReferences("ฉันกินเจแต่ไม่กินถั่ว", "我食素，但不吃豆类。", "我食素，但不吃豆类。");
         for (String wrong : new String[]{"有菜单吗？", "素食メニューがありますか？", "有素食ﾒﾆｭｰ吗？"}) {
             try { TranslationGuard.finish("th", TranslationGuard.protect("th","มีเมนูเจให้เลือกไหม"), wrong); throw new AssertionError("accepted "+wrong); }
@@ -46,6 +57,15 @@ final class TranslationGuardCheck {
     private static void menu(String source,String expected) {
         String out=TranslationGuard.restaurantMenu("th",source);
         if(!expected.equals(out))throw new AssertionError(source+" -> "+out);
+    }
+    private static void exact(String in,String want) {
+        String got=TranslationGuard.dietaryStatement("th",in);
+        if(!want.equals(got))throw new AssertionError(in+": "+got);
+    }
+    private static void reject(String in,String out)throws Exception{
+        try{TranslationGuard.finish("th", TranslationGuard.protect("th",in),out);}
+        catch(java.io.IOException expected){return;}
+        throw new AssertionError("Invented translation accepted: "+out);
     }
     private static void verifyReferences(String th, String actual, String expected) throws Exception {
         String result = TranslationGuard.finish("th", TranslationGuard.protect("th", th), actual);
