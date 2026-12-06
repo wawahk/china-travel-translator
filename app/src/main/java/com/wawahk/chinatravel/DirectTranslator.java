@@ -24,7 +24,7 @@ final class DirectTranslator implements AutoCloseable {
         if (handle==0) {handle=nativeOpen(path);loadedModel=path;}
         if (handle==0) throw new IOException("เปิดชุดภาษาไม่สำเร็จ");
         if (model.length()==DirectModelPack.BYTES) return generateHy3(source,text);
-        String prepared = TranslationGuard.neutralizeControlSyntax(text);
+        String prepared = TranslationGuard.normalizedDietInput(source,TranslationGuard.neutralizeControlSyntax(text));
         TranslationGuard.Protected input = TranslationGuard.protect(source, prepared);
         if (!input.markers.isEmpty()) {
             // Keep natural language and validate currency outside the model.
@@ -76,7 +76,7 @@ final class DirectTranslator implements AutoCloseable {
             {"大豆","ถั่วเหลือง"},{"地铁","รถไฟใต้ดิน"},{"车费","ค่าโดยสาร"}
         };
         String[][] thZh={
-            {"กินเจ","食素，不自动补充忌口"},{"ทานเจ","食素，不自动补充忌口"},{"เมนูเจ","素食菜单"},
+            {"กินเจ","食素"},{"ทานเจ","食素"},{"เมนูเจ","素食菜单"},
             {"ผักฉุนห้าอย่าง","五辛"},{"ผักฉุน 5 อย่าง","五辛"},{"นมวัว","牛奶"},{"ไข่ไก่","鸡蛋"},
             {"ถั่วลิสง","花生"},{"น้ำมันงา","芝麻油"},{"กุ้ง","虾"},{"แทน","代替或改为，保留选择"},
             {"ทีมแพ้","球队输"},{"แพ้สองประตู","输了两球"},{"ประตูทิศใต้","南门"},{"จ่าย","支付"},
@@ -99,14 +99,24 @@ final class DirectTranslator implements AutoCloseable {
     private String generateHy3(String source,String text) throws IOException {
         boolean toChinese="th".equals(source);
         String target=toChinese?"简体中文":"泰语";
-        String clean=TranslationGuard.neutralizeControlSyntax(text);
+        String clean=TranslationGuard.normalizedDietInput(source,TranslationGuard.neutralizeControlSyntax(text));
         String terms=glossary(clean,target);
         String instruction="保留动作的执行人、否定、方向、数量和币种；不增删或解释。术语只用于原文出现的词："+terms+"。\n"
             +"将以下文本翻译为"+target+"，只输出译文，不要解释：\n\n"+(toChinese?clarify(clean):clean);
         String result=generate(instruction).trim();
         if(toChinese){if(diet(clean))result=result.replace("吃素","食素");result=restoreAllergyMeaning(clean,result);}
         else result=preserveFare(clean,result);
-        return TranslationGuard.finish(source,new TranslationGuard.Protected(clean,java.util.Collections.emptyList()),result);
+        TranslationGuard.Protected input=new TranslationGuard.Protected(clean,java.util.Collections.emptyList());
+        try {
+            return TranslationGuard.finish(source,input,result);
+        } catch(IOException rejected) {
+            String strict=toChinese ? "严格按原文逐句翻译。不要补充假设、限制或转折词。术语吃斋只用食素；没有说纯素就不要用纯素。\n"
+                    : "แปลเฉพาะต้นฉบับทีละส่วน ห้ามเพิ่มเงื่อนไขหรือคำเชื่อมที่ไม่ได้ระบุ\n";
+            String retry=generate(strict+instruction).trim();
+            if(toChinese){if(diet(clean))retry=retry.replace("吃素","食素");retry=restoreAllergyMeaning(clean,retry);}
+            else retry=preserveFare(clean,retry);
+            return TranslationGuard.finish(source,input,retry);
+        }
     }
     private String generate(String instruction) throws IOException {
         byte[] out = nativeTranslate(handle, instruction.getBytes(StandardCharsets.UTF_8));
