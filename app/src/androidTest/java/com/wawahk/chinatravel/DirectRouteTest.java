@@ -24,6 +24,16 @@ public class DirectRouteTest {
         throw new AssertionError("Native translation never reached visible conversation result");
     }
     static void has(String output,String...terms){for(String term:terms)assertTrue("Missing ["+term+"] in "+output,output.contains(term));}
+    private static boolean dietPermission(String s,boolean milkEggsAllowed) {
+        if(!s.contains("食素"))return false;
+        boolean milkDenied=s.matches("(?s).*(?:不|没)(?:可以|能|会)?(?:喝|饮用|吃|食用)(?:牛奶|奶|奶制品).*");
+        boolean eggDenied=s.matches("(?s).*(?:不|没)(?:可以|能|会)?(?:吃|食用)(?:鸡蛋|蛋).*")
+            ||s.matches("(?s).*(?:不|没)(?:可以|能|会)?(?:喝|饮用|吃|食用)(?:牛奶|奶|奶制品)(?:和|与|或|及|、)(?:鸡蛋|蛋).*");
+        boolean fiveDenied=s.matches("(?s).*不(?:可以|能)?(?:吃|食用)五辛.*");
+        if(milkEggsAllowed)return !milkDenied&&!eggDenied&&fiveDenied
+            &&s.matches("(?s).*(?:喝|饮用)(?:牛奶|奶).*")&&s.matches("(?s).*(?:吃|食用)(?:鸡蛋|蛋).*");
+        return milkDenied&&eggDenied&&!fiveDenied&&s.matches("(?s).*(?:可以|能|会)(?:吃|食用)五辛.*");
+    }
     @Test public void handwrittenThaiThroughInstalledWebViewAndNativeModel()throws Exception{
         try(ActivityScenario<MainActivity> a=ActivityScenario.launch(MainActivity.class)){
             long start=System.nanoTime();
@@ -36,9 +46,13 @@ public class DirectRouteTest {
             has(send(a,"ฉันกินเจไม่กินผัดฉุน 5 อย่าง"),"食素","不","五辛");
             has(send(a,"พวกเรากินเจ แต่ไม่กินผักฉุน ๕ ประเภทครับ"),"我们","食素","但","不","五辛");
             String full="ฉันกินเจแบบกินนมไข่แต่ไม่กินผักฉุน 5 อย่าง";
-            has(send(a,full),"食素","奶","蛋","但","不","五辛");
+            assertFalse(dietPermission("我食素，不能喝牛奶、不能吃鸡蛋，但也不吃五辛。",true));
+            String fullOut=send(a,full);
+            assertTrue(fullOut,dietPermission(fullOut,true));
             assertEquals(full,new JSONTokener(eval(a,"document.querySelector('#chatMessages .chatMessage:last-child .chatSource').textContent")).nextValue());
             assertEquals("true",eval(a,"(()=>{const e=document.querySelector('#chatMessages .chatMessage:last-child .chatSource'),c=getComputedStyle(e); return c.whiteSpace==='pre-wrap' && c.textOverflow!=='ellipsis' && e.scrollWidth<=e.clientWidth+1;})()"));
+            String reversed=send(a,"ฉันกินเจแบบไม่กินนมกับไข่ แต่กินผักฉุน 5 อย่างได้");
+            assertTrue(reversed,dietPermission(reversed,false));
             String noDairy=send(a,"ไม่ดื่มนมและไม่กินไข่");
             has(noDairy,"奶","蛋","不");
             assertTrue(noDairy,java.util.regex.Pattern.compile("不.{0,5}奶.{0,12}不.{0,5}蛋|不.{0,5}奶.{0,5}(和|及|、).{0,5}蛋").matcher(noDairy).find());
