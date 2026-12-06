@@ -40,6 +40,17 @@ public class DirectRouteTest {
             assertEquals("我食素，不吃五辛。",send(a,"ดิฉันทานอาหารเจ ไม่ทานผักฉุนทั้งห้าชนิดค่ะ"));
             assertEquals("我们食素，但不吃五辛。",send(a,"พวกเรากินเจ แต่ไม่กินผักฉุน ๕ ประเภทครับ"));
             assertEquals("我吃纯素，不吃五辛。",send(a,"ฉันกินวีแกน ไม่รับประทานผักฉุนห้าอย่าง"));
+            String full="ฉันกินเจแบบกินนมไข่แต่ไม่กินผักฉุน 5 อย่าง";
+            assertEquals("我食素，可以喝奶、吃鸡蛋，但不吃五辛。",send(a,full));
+            assertEquals(full,new JSONTokener(eval(a,"document.querySelector('#chatMessages .chatMessage:last-child .chatSource').textContent")).nextValue());
+            assertEquals("true",eval(a,"(()=>{const e=document.querySelector('#chatMessages .chatMessage:last-child .chatSource'),c=getComputedStyle(e); return c.whiteSpace==='pre-wrap' && c.textOverflow!=='ellipsis' && e.scrollWidth<=e.clientWidth+1;})()"));
+            eval(a,"window.onSpeechResult("+JSONObject.quote("ฉันกินเจแบบกินนมไข่แต่ไม่กินผัดฉุน 5 อย่าง")+");");
+            long end=System.nanoTime()+TimeUnit.SECONDS.toNanos(30);
+            while(!eval(a,"chatLog[chatLog.length-1].status").equals("\"done\"")){
+                if(System.nanoTime()>end)fail("Recognized speech did not reach result");
+                Thread.sleep(150);
+            }
+            assertEquals("我食素，可以喝奶、吃鸡蛋，但不吃五辛。",new JSONTokener(eval(a,"chatLog[chatLog.length-1].result")).nextValue());
             String menu=send(a,"ฉันกินเจในร้านนี้มีเมนูเจไหม");
             assertEquals("我食素，这家店有素食菜单吗？",menu);
             String variation=send(a,"ขอถามหน่อยค่ะ ดิฉันทานอาหารเจ ที่นี่มีอาหารเจให้เลือกไหมคะ");
