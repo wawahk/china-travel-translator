@@ -113,63 +113,6 @@ function listen(){if(!window.App)return;var s=document.getElementById('listenSta
 function sendTyped(){var input=document.getElementById('messageInput'),value=input.value.trim();if(!value)return;input.value='';input.blur();try{if(window.App&&typeof App.hideKeyboard==='function')App.hideKeyboard()}catch(e){}sendText(value)}
 function sendPreset(text){setSource('th');sendText(text)}
 function normalizePhrase(text){return String(text||'').normalize('NFC').toLowerCase().replace(/[\s\u200B-\u200D\uFEFF\u00A0.,!?;:，。！？、…“”‘’（）()\[\]{}]/g,'')}
-// Built-in phrases are an exact-match convenience, not a keyword translator.
-// Keep internal punctuation and all negations, quantities, and qualifiers.
-function translationKey(text,source){
- var s=String(text||'').normalize('NFC').trim().replace(/[\s\u200B-\u200D\uFEFF\u00A0]+/g,'').replace(/？/g,'?').replace(/！/g,'!');
- if(source==='th')s=s.replace(/(?:นะครับ|นะคะ|นะค่ะ|ครับ|ค่ะ|คะ)([.!?。]?)$/,'$1');
- return s.replace(/[.。]+$/,'');
-}
-var exactTravelPairs=[
- ['สวัสดี','你好'],['สวัสดีสวัสดี','你好你好'],['ขอบคุณ','谢谢'],
- ['ห้องน้ำ','洗手间'],['ห้องสุขา','洗手间'],['ห้องน้ำอยู่ที่ไหน','洗手间在哪里？'],
- ['ห้องน้ำไปทางไหน','洗手间怎么走？'],['ห้องน้ำปิดแล้ว อย่าเข้า','洗手间已经关了，请不要进去。'],
- ['โรงแรม','酒店'],['แท็กซี่','出租车'],['ราคา','价格'],
- ['อันนี้ราคาเท่าไหร่','这个多少钱？','อันนี้ราคาเท่าไหร่?'],['นี่ราคาเท่าไหร่','这个多少钱？','อันนี้ราคาเท่าไหร่?'],
- ['ช่วยพาไปโรงแรมนี้','请带我去这家酒店','ช่วยพาฉันไปโรงแรมนี้'],
- ['ช่วยเรียกรถแท็กซี่ให้หน่อย','请帮我叫出租车','ช่วยเรียกแท็กซี่ให้หน่อย'],
- ['เช็กอิน','办理入住'],['เช็คอิน','办理入住'],
- ['ไม่เผ็ด','不辣'],['ขอไม่เผ็ด','不要辣'],
- ['คิดเงิน','请结账','คิดเงินด้วยค่ะ'],['จ่ายเงิน','付款'],
- ['ฉันกินวีแกน','我吃纯素。'],['ฉันกินมังสวิรัติ','我吃素。','ฉันกินมังสวิรัติค่ะ'],
- ['ฉันกินเจ','我食素。'],
- ['ฉันไม่ได้กินเจ','我不食素。'],
- ['ฉันกินวีแกนแบบกินนมกับไข่','我吃蛋奶素，可以吃鸡蛋和奶制品。','ฉันกินมังสวิรัติแบบกินไข่และนมได้'],
- ['ฉันกินมังสวิรัติแบบกินนมกับไข่','我吃蛋奶素，可以吃鸡蛋和奶制品。','ฉันกินมังสวิรัติแบบกินไข่และนมได้'],
- ['ฉันกินมังสวิรัติแบบกินไข่และนมได้','我吃蛋奶素，可以吃鸡蛋和奶制品。'],
- ['ฉันกินมังสวิรัติแต่ไม่กินไข่และนม','我吃素，但不吃鸡蛋，也不吃奶制品。'],
- ['ฉันกินเจ แต่ไม่กินหอมและกระเทียม','我食素，但不吃葱和大蒜。'],
- ['ไม่มีเมนูวีแกน','没有纯素菜单。'],
- ['มีเมนูวีแกนไหม','有纯素菜单吗？'],
- ['จานนี้มีผักฉุน 5 อย่าง','这道菜含五辛。'],
- ['จานนี้ไม่มีผักฉุน 5 อย่าง','这道菜不含五辛。'],
- ['จานนี้มีผักฉุน 5 อย่างไหม','这道菜含五辛吗？'],
- ['ผักฉุน 5 อย่าง','五辛'],['ผักฉุนห้าอย่าง','五辛','ผักฉุน 5 อย่าง']
-];
-var exactTravelIndex=(function(){
- var maps={th:new Map(),zh:new Map()};
- function add(m,k,v){
-  if(!k)return;
-  if(!m.has(k))m.set(k,v);
-  else if(m.get(k)!==v)m.set(k,null);
- }
- function index(th,zh,back){
-  var a=translationKey(th,'th'), b=translationKey(zh,'zh');
-  add(maps.th,a,zh);add(maps.zh,b,back||th);
-  // Thai interrogative endings carry the question even without a question mark.
-  if(/[?]$/.test(b)&&/(?:ไหม|มั้ย|หรือไม่|หรือเปล่า|ที่ไหน|ทางไหน|เท่าไหร่|เท่าไร)$/.test(a))add(maps.th,a+'?',zh);
- }
- for(var i=0;i<dict.length;i++)index(dict[i][2],dict[i][1],dict[i][2]);
- for(var j=0;j<exactTravelPairs.length;j++){
-  var p=exactTravelPairs[j];
-  index(p[0],p[1],p[2]);
- }
- return maps;
-})();
-function findOfflinePhrase(text,source){
- var m=exactTravelIndex[source],value=m&&m.get(translationKey(text,source));
- return value||null;
-}
 function addHistory(cn,th){translationHistory.unshift({cn:cn,th:th,time:new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})});if(translationHistory.length>200)translationHistory.length=200;try{localStorage.setItem('history',JSON.stringify(translationHistory))}catch(e){translationHistory=translationHistory.slice(0,50);try{localStorage.setItem('history',JSON.stringify(translationHistory))}catch(ignore){}}}function saveToHistory(m,result){var cn=m.source==='th'?result:m.text,th=m.source==='th'?m.text:result;addHistory(cn,th)}
 function sendText(text){
  var textValue=String(text||'').trim();if(!textValue)return;
@@ -180,8 +123,6 @@ function sendText(text){
  var requestId='chat-'+Date.now()+'-'+Math.random().toString(36).slice(2);
  var msg={text:textValue,source:direction,status:'pending',requestId:requestId};chatLog.push(msg);pendingMessage=msg;renderChat();
  var status=document.getElementById('listenStatus');if(status){status.textContent='กำลังแปล…';status.classList.add('active')}
- var match=findOfflinePhrase(textValue,direction);
- if(match){msg.result=match;msg.status='done';pendingMessage=null;renderChat();saveToHistory(msg,msg.result);if(status){status.textContent='แปลแล้ว • ใช้ประโยคพื้นฐาน';status.classList.remove('active')}return}
  msg.timer=setTimeout(function(){if(pendingMessage!==msg)return;msg.status='error';msg.error='แปลใช้เวลานานกว่าปกติ ลองแบ่งข้อความให้สั้นลง';pendingMessage=null;renderChat();if(status){status.textContent='แปลไม่สำเร็จ ลองอีกครั้ง';status.classList.remove('active')}},120000);
  try{App.translate(textValue,direction,requestId)}catch(e){clearTimeout(msg.timer);msg.status='error';msg.error='เปิดบริการแปลไม่สำเร็จ';pendingMessage=null;renderChat();if(status){status.textContent=msg.error;status.classList.remove('active')}}
 }
