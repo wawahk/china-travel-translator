@@ -48,7 +48,9 @@ final class TranslationGuardCheck {
         throw new AssertionError("Invented translation accepted: "+out);
     }
     private static void verifyReferences(String th, String actual, String expected) throws Exception {
-        String result = TranslationGuard.finish("th", TranslationGuard.protect("th", th), actual);
+        String result=TranslationGuard.finish("th",new TranslationGuard.Protected(th,java.util.Collections.emptyList()),actual);
+        TranslationGuard.Protected priced=TranslationGuard.protect("th",th);
+        if(!priced.markers.isEmpty())result=TranslationGuard.verifyNaturalAmounts("th",priced,result);
         if (!expected.equals(result)) throw new AssertionError(result);
     }
 }
