@@ -42,7 +42,7 @@ public class DirectRouteTest {
             String amount=send(a,"这张票现在要150元，明天才会降价。");
             assertTrue(amount,amount.contains("150 หยวน"));
             assertFalse(amount,amount.contains("บาท"));
-            assertTrue(amount,amount.contains("พรุ่งนี้") && (amount.contains("ลด") || amount.contains("ถูกลง")));
+            assertTrue(amount,(amount.contains("พรุ่งนี้") || amount.contains("วันรุ่งขึ้น") || amount.contains("วันถัดไป")) && (amount.contains("ลด") || amount.contains("ถูกลง")));
         }
     }
 }

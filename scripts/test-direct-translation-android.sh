@@ -2,7 +2,7 @@
 set -euo pipefail
 id=com.wawahk.chinatravel.v121
 dir=no_backup/direct-th-zh
-trap 'adb logcat -d -s ChinaTravelTiming AndroidRuntime || true' EXIT
+trap 'adb logcat -d -s ChinaTravelTiming ChinaTravelBench AndroidRuntime || true' EXIT
 file=hymt2-dc5f44fcf1fa.gguf
 adb shell 'getprop ro.product.cpu.abi; getconf _NPROCESSORS_ONLN; grep -m1 "^flags" /proc/cpuinfo' || true
 adb install qa/app.apk
@@ -14,3 +14,6 @@ adb shell svc wifi disable
 adb shell svc data disable
 adb shell am instrument -w -r -e class com.wawahk.chinatravel.DirectRouteTest "$id.test/androidx.test.runner.AndroidJUnitRunner" | tee release/android-offline-inference.txt
 grep -F 'OK (1 test)' release/android-offline-inference.txt
+adb shell am instrument -w -r -e class com.wawahk.chinatravel.DirectQualityBenchTest "$id.test/androidx.test.runner.AndroidJUnitRunner" | tee release/hymt-quality-test.txt
+adb logcat -d -s ChinaTravelBench:I > release/hymt-quality-log.txt
+cat release/hymt-quality-log.txt
