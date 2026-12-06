@@ -30,7 +30,7 @@ final class DirectTranslator implements AutoCloseable {
             String out = guardedGenerate(source, natural,
                     "th".equals(source) && prepared.matches("(?s).*(?:อาหารเจ|เมนูเจ|กินเจ|ทานเจ|วีแกน|มังสวิรัติ).*")
                         ? TranslationGuard.instruction(source, natural)
-                        : "Translate the following text into " + ("zh".equals(source) ? "Thai" : "Simplified Chinese")
+                        : "Translate the following text into " + ("zh".equals(source) ? "Thai" : "natural everyday Simplified Chinese")
                             + ". Only output the translation. Do not add details.\n\n" + prepared);
             return TranslationGuard.verifyNaturalAmounts(source, input, out);
         }
@@ -100,22 +100,29 @@ final class DirectTranslator implements AutoCloseable {
         String target=toChinese?"简体中文":"泰语";
         String clean=TranslationGuard.normalizedDietInput(source,TranslationGuard.neutralizeControlSyntax(text));
         String terms=glossary(clean,target);
-        String instruction="完整翻译原文的每个分句，保留执行人、肯定和否定、问题、数量和币种；不合并或省略并列项目，不增添事实、解释或限制。术语只用于原文出现的词："+terms+"。\n"
+        String register=toChinese?"用中国人日常交流时自然的普通话，避免书面腔；礼貌程度和原文一致。\n":"";
+        String instruction=register+"完整翻译原文的每个分句，保留执行人、肯定和否定、问题、数量和币种；不合并或省略并列项目，不增添事实、解释或限制。术语只用于原文出现的词："+terms+"。\n"
             +"将以下文本翻译为"+target+"，只输出译文，不要解释：\n\n"+(toChinese?clarify(clean):clean);
         String result=generate(instruction).trim();
         if(toChinese){if(diet(clean))result=result.replaceAll("吃素食|吃素|吃斋饭|吃斋","食素");result=restoreAllergyMeaning(clean,result);}
         else result=preserveFare(clean,result);
         TranslationGuard.Protected input=new TranslationGuard.Protected(clean,java.util.Collections.emptyList());
         try {
-            return TranslationGuard.finish(source,input,result);
+            return validateHy3(source,input,result);
         } catch(IOException rejected) {
             String strict=toChinese ? "严格按原文逐句翻译。不要补充假设、限制或转折词。术语吃斋只用食素；没有说纯素就不要用纯素。\n"
                     : "แปลเฉพาะต้นฉบับทีละส่วน ห้ามเพิ่มเงื่อนไขหรือคำเชื่อมที่ไม่ได้ระบุ\n";
             String retry=generate(strict+instruction).trim();
             if(toChinese){if(diet(clean))retry=retry.replaceAll("吃素食|吃素|吃斋饭|吃斋","食素");retry=restoreAllergyMeaning(clean,retry);}
             else retry=preserveFare(clean,retry);
-            return TranslationGuard.finish(source,input,retry);
+            return validateHy3(source,input,retry);
         }
+    }
+    private static String validateHy3(String source,TranslationGuard.Protected input,String result) throws IOException {
+        String translated=TranslationGuard.finish(source,input,result);
+        TranslationGuard.Protected amounts=TranslationGuard.protect(source,input.text);
+        if(!amounts.markers.isEmpty())return TranslationGuard.verifyNaturalAmounts(source,amounts,translated);
+        return translated;
     }
     private String generate(String instruction) throws IOException {
         byte[] out = nativeTranslate(handle, instruction.getBytes(StandardCharsets.UTF_8));
