@@ -1,0 +1,51 @@
+name: Publish verified China Travel v1.3.23
+"on":
+  push:
+    branches: [delivery/china-travel-v1.3.23]
+    paths: [.github/workflows/deliver-china-travel-v1.3.23.yml]
+permissions:
+  actions: read
+  contents: write
+concurrency: verified-china-v1-3-23-delivery
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      EXPECTED_CERT: c1c2412d623e88deecbdf893091da1d8d638969dc26fa53047840e786ccdb805
+    steps:
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'build-tools;35.0.0'
+      - name: Verify exact artifact and publish signed APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo='wawahk/china-travel-translator'
+          commit='ca1962b007437bd1486b8667d44dab0ed9b2a9c4'
+          tag='china-travel-v1.3.23'
+          name='China-Travel-v1.3.23.apk'
+          test "$GITHUB_REPOSITORY" = "$repo"
+          gh api "repos/$repo" --jq .private | grep -qx false
+          gh api "repos/$repo/actions/runs/47613423443" | jq -e --arg c "$commit" '.head_sha==$c and .conclusion=="success"'
+          gh api "repos/$repo/actions/artifacts/15972028515/zip" > verified.zip
+          echo "c946870bcd34ed5bf5919fbf892698842e3edb573bb1b4c59696403e8b1570f8  verified.zip" | sha256sum -c -
+          unzip -q verified.zip -d verified
+          cd verified
+          sha256sum -c SHA256SUMS.txt
+          digest="$(sha256sum "$name" | cut -d' ' -f1)"
+          size="$(stat -c %s "$name")"
+          bt="$ANDROID_HOME/build-tools/35.0.0"
+          "$bt/apksigner" verify --print-certs "$name" | grep -F "SHA-256 digest: $EXPECTED_CERT"
+          "$bt/aapt" dump badging "$name" | grep -F "package: name='com.wawahk.chinatravel.v121' versionCode='33' versionName='1.3.23'"
+          unzip -Z1 "$name" > paths.txt
+          grep -qx 'lib/arm64-v8a/libchinatravel_hymt.so' paths.txt
+          ! grep -q '^lib/x86_64/' paths.txt
+          grep -F 'OK (1 test)' android-offline-inference.txt
+          gh release create "$tag" --repo "$repo" --target "$commit" --title "China Travel v1.3.23" --notes "Original Android signature retained. Thai and Mandarin translate directly with the optional 1.13 GB offline language pack, without an English intermediate. Preserves dietary qualifiers in Thai menu requests and rejects Japanese kana that was not in the source. Android emulator and language-guard regression passed. Existing model pack remains compatible." --draft --latest=false
+          gh release upload "$tag" "$name" --repo "$repo"
+          rid="$(gh api "repos/$repo/releases?per_page=50" --jq ".[]|select(.tag_name==\"$tag\")|.id")"
+          gh api "repos/$repo/releases/$rid" | jq -e --arg c "$commit" --arg n "$name" --arg d "sha256:$digest" --argjson s "$size" '.draft and .target_commitish==$c and (.assets|any(.name==$n and .digest==$d and .size==$s))'
+          gh release edit "$tag" --repo "$repo" --draft=false --latest=false
+          gh api "repos/$repo/releases/tags/$tag" | jq -e --arg n "$name" --arg d "sha256:$digest" 'select(.draft==false)|.assets[]|select(.name==$n and .digest==$d)|.browser_download_url'
