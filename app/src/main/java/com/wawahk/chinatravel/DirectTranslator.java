@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets;
 
 final class DirectTranslator implements AutoCloseable {
     private long handle;
+    private String loadedModel;
     private static boolean loaded;
     private static synchronized void ensureLibrary() {
         if (!loaded) { System.loadLibrary("chinatravel_hymt"); loaded = true; }
@@ -16,9 +17,13 @@ final class DirectTranslator implements AutoCloseable {
         String scoped = TranslationGuard.restaurantMenu(source, text);
         if (scoped == null) scoped = TranslationGuard.dietaryStatement(source, text);
         if (scoped != null) return scoped;
-        if (!model.isFile()) throw new IOException("ยังไม่มีชุดแปลไทย–จีน ดาวน์โหลด 1.13 GB ในหน้าตั้งค่าก่อน");
+        if (!model.isFile()) throw new IOException("ยังไม่มีชุดแปลไทย–จีน ดาวน์โหลด 1.35 GB ในหน้าตั้งค่าก่อน");
         ensureLibrary();
-        if (handle == 0) handle = nativeOpen(model.getAbsolutePath());
+        final String path=model.getAbsolutePath();
+        if (handle!=0&&!path.equals(loadedModel)) close();
+        if (handle==0) {handle=nativeOpen(path);loadedModel=path;}
+        if (handle==0) throw new IOException("เปิดชุดภาษาไม่สำเร็จ");
+        if (model.length()==DirectModelPack.BYTES) return generateHy3(source,text);
         String prepared = TranslationGuard.neutralizeControlSyntax(text);
         TranslationGuard.Protected input = TranslationGuard.protect(source, prepared);
         if (!input.markers.isEmpty()) {
@@ -45,13 +50,71 @@ final class DirectTranslator implements AutoCloseable {
             return TranslationGuard.finish(source, input, generate(retry + prompt));
         }
     }
+    private static boolean diet(String source) {
+        return source.contains("กินเจ") || source.contains("ทานเจ") || source.contains("รับประทานเจ");
+    }
+    // Disambiguate food reactions from losing a game, without adding ingredients or changing polarity.
+    private static String clarify(String source) {
+        return source.replaceAll("(ไม่)?แพ้(?=\\s*(?:นม|ไข่|ถั่ว|งา|กุ้ง|ปู|อาหารทะเล|แป้งสาลี|กลูเตน|ปลา))", "$1มีอาการแพ้");
+    }
+    private static String restoreAllergyMeaning(String source,String target) {
+        if (!source.matches("(?s).*แพ้\\s*(?:นม|ไข่|ถั่ว|งา|กุ้ง|ปู|อาหารทะเล|แป้งสาลี|กลูเตน|ปลา).*")) return target;
+        // Controlled paraphrase introduced the word “symptoms” solely to resolve
+        // Thai ambiguity. Don't keep that word unless the original mentioned it.
+        if (source.contains("อาการ")) return target;
+        String food="(牛奶|奶制品|乳制品|鸡蛋|花生|坚果|腰果|芝麻|虾|螃蟹|海鲜|面粉|小麦|麸质|鱼)";
+        return target.replaceAll("(?:没有|无)对?"+food+"过敏(?:的)?症状","不对$1过敏")
+                     .replaceAll("(?<!没)有对?"+food+"过敏(?:的)?症状","对$1过敏");
+    }
+    private static String glossary(String src,String lang){
+        String[][] zhTh={
+            {"这趟车","รถเที่ยวนี้；与多少钱连用指ค่าโดยสาร，不是ซื้อรถ"},
+            {"车票","ตั๋วรถ"},{"票价","ค่าโดยสาร"},{"港元","ดอลลาร์ฮ่องกง"},{"人民币","หยวน"},
+            {"元","หยวน，仅在中国货币语境"},{"应付","ต้องจ่าย"},{"还没退","ยังไม่คืน"},
+            {"北门","ประตูทิศเหนือ"},{"南门","ประตูทิศใต้"},{"改从","เปลี่ยนไปเข้าทาง"},
+            {"花生","ถั่วลิสง"},{"牛奶","นมวัว"},{"过敏","แพ้；保留每种食物是否过敏"},
+            {"大豆","ถั่วเหลือง"},{"地铁","รถไฟใต้ดิน"},{"车费","ค่าโดยสาร"}
+        };
+        String[][] thZh={
+            {"กินเจ","食素，不自动补充忌口"},{"ทานเจ","食素，不自动补充忌口"},{"เมนูเจ","素食菜单"},
+            {"ผักฉุนห้าอย่าง","五辛"},{"ผักฉุน 5 อย่าง","五辛"},{"นมวัว","牛奶"},{"ไข่ไก่","鸡蛋"},
+            {"ถั่วลิสง","花生"},{"น้ำมันงา","芝麻油"},{"กุ้ง","虾"},{"แทน","代替或改为，保留选择"},
+            {"ทีมแพ้","球队输"},{"แพ้สองประตู","输了两球"},{"ประตูทิศใต้","南门"},{"จ่าย","支付"},
+            {"ดอลลาร์ฮ่องกง","港元"},{"หยวน","人民币元"},{"บาท","泰铢"},{"ค่าโดยสาร","车费"}
+        };
+        StringBuilder out=new StringBuilder();
+        String[][] table=lang.equals("泰语")?zhTh:lang.equals("简体中文")?thZh:new String[0][];
+        for(String[] entry:table)if(src.contains(entry[0]))out.append(entry[0]).append("→").append(entry[1]).append("；");
+        if(lang.equals("简体中文")&&src.matches("(?s).*แพ้\\s*(?:นม|ไข่|ถั่ว|งา|กุ้ง|ปู|อาหารทะเล|แป้งสาลี|กลูเตน|ปลา).*"))
+            out.append("涉及某种食物时，แพ้→对该食物过敏；用于体育时仍是输；区分每个肯定和否定；");
+        return out.toString();
+    }
+    static String preserveFare(String source,String target){
+        if (source.matches("(?s).*(?:这|那)趟(?:车|公交|地铁|火车).*\\d.*") &&
+            !source.matches("(?s).*(?:买车|车价|买一辆|卖车).*") && !target.contains("ค่าโดยสาร"))
+            return target.replaceFirst("((?:รถ|รถไฟ|รถเมล์)เที่ยวนี้|เที่ยวนี้)มีราคา","ค่าโดยสาร$1");
+        return target;
+    }
+
+    private String generateHy3(String source,String text) throws IOException {
+        boolean toChinese="th".equals(source);
+        String target=toChinese?"简体中文":"泰语";
+        String clean=TranslationGuard.neutralizeControlSyntax(text);
+        String terms=glossary(clean,target);
+        String instruction="保留动作的执行人、否定、方向、数量和币种；不增删或解释。术语只用于原文出现的词："+terms+"。\n"
+            +"将以下文本翻译为"+target+"，只输出译文，不要解释：\n\n"+(toChinese?clarify(clean):clean);
+        String result=generate(instruction).trim();
+        if(toChinese){if(diet(clean))result=result.replace("吃素","食素");result=restoreAllergyMeaning(clean,result);}
+        else result=preserveFare(clean,result);
+        return TranslationGuard.finish(source,new TranslationGuard.Protected(clean,java.util.Collections.emptyList()),result);
+    }
     private String generate(String instruction) throws IOException {
         byte[] out = nativeTranslate(handle, instruction.getBytes(StandardCharsets.UTF_8));
         if (out == null) throw new IOException("ไม่ได้รับคำแปล ลองอีกครั้ง");
         return new String(out, StandardCharsets.UTF_8);
     }
     @Override public synchronized void close() {
-        if (handle != 0) { nativeClose(handle); handle = 0; }
+        if (handle != 0) { nativeClose(handle); handle = 0; loadedModel = null; }
     }
     private static native long nativeOpen(String file) throws IOException;
     private static native byte[] nativeTranslate(long context, byte[] prompt) throws IOException;
