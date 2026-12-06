@@ -58,7 +58,7 @@
 
 /* The master stays in place. Only reflow the result panel and its controls. */
 .chatPanel{top:49.25%;height:17.6%;line-height:1.48;overscroll-behavior:contain}
-.chatSource{display:block;font-size:.76em;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:4px}
+.chatSource{display:block;font-size:.76em;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:4px}
 .translatedText{white-space:pre-wrap;overflow-wrap:anywhere}
 .micHit{left:34%;top:70.9%;width:32%;height:12.15%}
 .listenStatus{top:69.1%;pointer-events:none}
