@@ -21,6 +21,9 @@ public class DirectQualityBenchTest {
         String[][] cases={
             {"th_zh_allergy","Simplified Chinese","เพื่อนแพ้ถั่วลิสง เมนูนี้ใส่ถั่วลิสงหรือเปล่า"},
             {"th_zh_condition","Simplified Chinese","ถ้าฝนตกพรุ่งนี้ เราจะไปพิพิธภัณฑ์แทน"},
+            {"th_zh_allergy_new","Simplified Chinese","ฉันแพ้นม แต่ไม่ได้แพ้ถั่ว เมนูนี้มีนมหรือเปล่าคะ"},
+            {"th_zh_sports_control","Simplified Chinese","ทีมเราแพ้สองต่อหนึ่ง แต่พรุ่งนี้จะลองแข่งใหม่"},
+            {"th_zh_instead_new","Simplified Chinese","ถ้าร้านนี้ปิด เราจะไปซื้ออาหารที่ร้านข้าง ๆ แทน"},
             {"zh_th_price","Thai","这张票现在要150元，明天才会降价。"},
             {"zh_th_ingredient","Thai","这道菜可以加鸡蛋，但不能加蒜。"},
             {"th_en_negation","English","ฉันไม่ได้จองโต๊ะ แต่เพื่อนจองไว้สำหรับสามคน"},
@@ -35,7 +38,14 @@ public class DirectQualityBenchTest {
                     long start=System.nanoTime();
                     byte[] bytes=(byte[])translate.invoke(null,handle,prompt.getBytes(StandardCharsets.UTF_8));
                     String out=new String(bytes,StandardCharsets.UTF_8);
-                    Log.i("ChinaTravelBench", "QUALITY_"+row[0]+" | "+((System.nanoTime()-start)/1000000)+" ms | "+out);
+                    Log.i("ChinaTravelBench", "QUALITY_RAW_"+row[0]+" | "+((System.nanoTime()-start)/1000000)+" ms | "+out);
+                    if (row[0].startsWith("th_zh_")) {
+                        String hint = "In a food or ingredient context, แพ้ means be allergic to (对…过敏); in a sports context it means lose (输). Keep distinct who is allergic and who is not. When แทน expresses an alternative, retain the fact that it is instead (改为 or 就…吧 as a replacement), not simply a second action. Keep all clauses and do not add facts.";
+                        String enriched = "[Background Information]\n" + hint
+                            + "\n\nTranslate the following text into Simplified Chinese, without explanations.\n\n[Source Text]\n" + row[2];
+                        byte[] contextual = (byte[])translate.invoke(null,handle,enriched.getBytes(StandardCharsets.UTF_8));
+                        Log.i("ChinaTravelBench","QUALITY_CONTEXT_"+row[0]+" | "+new String(contextual,StandardCharsets.UTF_8));
+                    }
                 }catch(java.lang.reflect.InvocationTargetException e){
                     Log.e("ChinaTravelBench","QUALITY_"+row[0]+" | inference error: "+e.getCause());
                 }
