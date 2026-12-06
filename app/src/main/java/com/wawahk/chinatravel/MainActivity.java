@@ -132,7 +132,7 @@ public class MainActivity extends Activity {
   if(isDestroyed()||translations.isShutdown())return;
   translations.execute(()->{
    String out=null,error=null;
-   try{out=translator.translate(modelPack.model,source,text);}
+   try{out=translator.translate(modelPack.forTranslation(),source,text);}
    catch(java.io.IOException e){
     String detail=e.getMessage();
     error=detail!=null&&detail.matches("(?s).*[\\u0E01-\\u0E5B].*")?detail:"ระบบแปลไทย–จีนทำงานไม่สำเร็จ ลองแบ่งเป็นประโยคสั้น ๆ";
@@ -148,7 +148,7 @@ public class MainActivity extends Activity {
   if(modelPack.ready()){modelStatus("ชุดแปลไทย–จีนพร้อมใช้แบบออฟไลน์แล้ว");return;}
   if(modelDownloading){if(packProgress!=null)packProgress.show();return;}
   new AlertDialog.Builder(this).setTitle("ดาวน์โหลดชุดแปลไทย–จีน")
-   .setMessage("ใช้พื้นที่ 1.13 GB รองรับภาษาไทยและจีนกลางในชุดเดียว หลังดาวน์โหลดจะแปลในเครื่อง ไม่ส่งข้อความไปภายนอก แนะนำให้ใช้ Wi-Fi")
+   .setMessage("ชุดใหม่ขนาด 1.35 GB แปลไทย–จีนกลางโดยตรงในเครื่อง ไม่ส่งข้อความไปภายนอก แนะนำให้ใช้ Wi-Fi หรือเช็กค่าเน็ตก่อน ถ้ามีชุดเดิมจะยังแปลได้ระหว่างดาวน์โหลด")
    .setNegativeButton("ยังไม่ดาวน์โหลด",null)
    .setPositiveButton("ดาวน์โหลด",(d,w)->startDirectPack()).show();
  }
