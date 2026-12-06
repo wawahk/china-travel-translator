@@ -164,6 +164,7 @@ final class TranslationGuard {
         } else if(input.text.matches("(?s).*(?:五辛|纯素|蛋奶素|斋食|不含|过敏).*")) {
             prompt.append("Reference: 五辛 → ผักฉุนทั้งห้าชนิด; 蛋奶素 → มังสวิรัติแบบกินไข่และนม; 纯素 → วีแกน; 斋食 → อาหารเจ; 保留否定和过敏信息。\n");
         }
+        if(thai)prompt.append("Use natural everyday Mandarin, not formal or literal calques. Keep the same details and politeness as the original.\n");
         if(!input.markers.isEmpty()) prompt.append("Keep each opaque ZXAMOUNT...XZ label exactly once, in source order. Do not replace it or add a currency unit next to it.\n");
         prompt.append("Translate the following text from ").append(thai?"Thai into Simplified Chinese":"Simplified Chinese into Thai")
             .append("; output only the translation, preserving amounts and meaning. Do not add explanations, assumptions, or details not stated in the source.\n\n")
@@ -182,6 +183,7 @@ final class TranslationGuard {
         m.appendTail(restored);
         if(i!=input.markers.size()||restored.toString().toUpperCase(Locale.ROOT).contains("ZXAMOUNT"))throw markerError();
         out=resolveExplicitPublicToilet(from, input.text, restored.toString());
+        if ("th".equals(from)) out=spokenMandarin(input.text,out);
         Pattern target=Pattern.compile("th".equals(from)?"\\p{IsHan}":"[\\u0E01-\\u0E5B]");
         if(out.isEmpty()||(!target.matcher(out).find() && input.text.matches("(?s).*\\p{L}.*")))throw new IOException("ตรวจภาษาในคำแปลไม่ได้ ลองแบ่งข้อความแล้วแปลใหม่");
         verifyNoAddedKana(input.text, out);
@@ -191,6 +193,38 @@ final class TranslationGuard {
         if ("th".equals(from) && TH_VEGAN.matcher(input.text).find() && !out.matches("(?s).*(?:纯素|純素|全素|[Vv]egan).*"))
             throw new IOException("คำแปลตกคำว่าวีแกน กรุณาลองแปลใหม่");
         if(out.contains("\ufffd")||out.contains("<｜hy_"))throw new IOException("คำแปลไม่สมบูรณ์ กรุณาลองอีกครั้ง");
+        return out;
+    }
+
+    // Adjust register after translation, never substitute a memorized answer
+    // for the original. Whole-utterance patterns intentionally exclude clauses
+    // with extra detail, where a short rewrite could discard information.
+    static String spokenMandarin(String original,String chinese) {
+        String out=chinese;
+        // Treat an explicit currency as a unit, not a duplicated classifier.
+        boolean contrastingCurrencies=original.matches("(?si).*(?:ดอลลาร์|บาท|HKD|USD|THB|港[币幣元]|美[刀元]|泰[铢銖]).*")
+                ||out.matches("(?s).*(?:港[币幣元]|美元|泰[铢銖]).*");
+        String yuanUnit=contrastingCurrencies?"元人民币":"元";
+        out=out.replaceAll("(("+ZNUM+"))[\\p{Z}\\t]*人民币元", "$1"+yuanUnit)
+               .replaceAll("人民币[\\p{Z}\\t]*("+ZNUM+")元", "$1"+yuanUnit);
+        String punctuated="[。？?！!]?$";
+        if (original.matches("(?s).*(?:ราคา|เท่าไหร่|เท่าไร).*")) {
+            out=out.replaceFirst("^(请问[，, ]*)?(这个|那个|这件|那件|这份|那份)(?:的)?价格(?:是|为)?(?:多少(?:钱|元)?|几元)"+punctuated,"$1$2多少钱？")
+                   .replaceFirst("^(请问[，, ]*)?价格(?:是|为)?多少(?:钱|元)?"+punctuated,"$1多少钱？")
+                   .replaceFirst("^(请问[，, ]*)?(这个|那个|这件|那件|这份|那份)多少钱"+punctuated,"$1$2多少钱？");
+            if (!contrastingCurrencies) {
+                out=out.replaceFirst("^(这个|那个|这件|那件|这份|那份)(?:的)?价格(?:是|为)?\\s*("+ZNUM+")\\s*元[。.]?$","$1$2元。");
+            }
+        }
+        if (original.matches("(?s).*(?:ห้องน้ำ|ห้องสุขา|สุขา).*(?:ไปทางไหน|ไปยังไง|ไปอย่างไร|ทางไป).*")
+                && !TH_BATHING.matcher(original).find()) {
+            out=out.replaceFirst("^((?:你好|您好)[，, ]*)?(请问[，, ]*)?((?:公共|公用)?(?:洗手间|卫生间|厕所))(?:怎么走|往哪(?:儿|里)?走|该怎么走)"+punctuated,"$1$2$3怎么走？");
+        }
+        // Keep the separate verbs when someone explicitly says they consume both.
+        if(JAY.matcher(original).find()&&original.matches("(?s).*(?:กิน|ดื่ม|ทาน)\\s*นม\\s*(?:กับ|และ)?\\s*ไข่.*")
+                && !original.matches("(?s).*(?:ไม่|ห้าม|งด)\\s*(?:กิน|ทาน|ดื่ม)\\s*(?:นม|ไข่).*")) {
+            out=out.replaceAll("喝(牛奶|奶)(?:和|与|跟|及|、)(鸡蛋|蛋)(?=[，,。；;]|$)","喝$1、吃$2");
+        }
         return out;
     }
 
