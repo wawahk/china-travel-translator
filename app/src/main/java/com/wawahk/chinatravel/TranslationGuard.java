@@ -29,14 +29,15 @@ final class TranslationGuard {
         if (!m.matches()) return null;
         String diet = m.group(3), menu = m.group(4);
         String subject = "พวกเรา".equals(m.group(2)) || "เรา".equals(m.group(2)) ? "我们" : "我";
-        String first = diet.equals("เจ") ? subject + "食素，不吃蛋奶，也不吃五辛"
+        String first = diet.equals("เจ") ? subject + "吃斋"
                 : diet.equals("วีแกน") ? subject + "吃纯素" : subject + "吃素食";
         String second = menu.equals("เจ")
-                ? (diet.equals("เจ") ? "符合这些要求的素食菜" : "不含蛋奶和五辛的素食菜")
+                ? "斋菜"
                 : menu.equals("วีแกน") ? "纯素菜" : "素食菜";
         String venue = key.contains("ร้านคุณ") ? "你们店" : (key.contains("ร้าน") ? "这家店" : (key.contains("ที่นี่")?"这里":""));
         String greeting = m.group(1)!=null ? "你好，" : "";
-        return greeting + first + "。请问" + venue + "有" + second + "吗？";
+        String polite = key.startsWith("ขอถาม") || key.startsWith("ขอสอบถาม") || key.startsWith("ขอโทษ") ? "请问" : "";
+        return greeting + first + "，" + polite + venue + "有" + second + "吗？";
     }
     static String neutralizeControlSyntax(String s) {
         return s.replace("<｜hy_", "〈｜hy_").replace("<|hy_", "〈|hy_")
@@ -144,7 +145,7 @@ final class TranslationGuard {
         }
         if(!input.markers.isEmpty()) prompt.append("Keep each opaque ZXAMOUNT...XZ label exactly once, in source order. Do not replace it or add a currency unit next to it.\n");
         prompt.append("Translate the following text from ").append(thai?"Thai into Simplified Chinese":"Simplified Chinese into Thai")
-            .append("; output only the translation, preserving amounts and meaning.\n\n")
+            .append("; output only the translation, preserving amounts and meaning. Do not add explanations, assumptions, or details not stated in the source.\n\n")
             .append(input.text);
         return prompt.toString();
     }

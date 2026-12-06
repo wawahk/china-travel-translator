@@ -27,7 +27,7 @@ final class DirectTranslator implements AutoCloseable {
                     prepared, java.util.Collections.emptyList());
             String out = TranslationGuard.finish(source, natural,
                     generate("Translate the following text into " + ("zh".equals(source) ? "Thai" : "Simplified Chinese")
-                            + ". Only output the translation.\n\n" + prepared));
+                            + ". Only output the translation. Do not add details.\n\n" + prepared));
             return TranslationGuard.verifyNaturalAmounts(source, input, out);
         }
         return TranslationGuard.finish(source, input,
