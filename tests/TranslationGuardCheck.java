@@ -11,6 +11,12 @@ final class TranslationGuardCheck {
         if(!out.equals("แก้วนี้ 1050.5 หยวน ไม่ใช่ 150 หยวน"))throw new AssertionError(out);
         for(String x:new String[]{"แก้วนี้ ZXAMOUNT000XZ","ZXAMOUNT001XZ ไม่ใช่ ZXAMOUNT000XZ","ZXAMOUNT000XZ ไม่ใช่ ZXAMOUNT000XZ"})
             try{TranslationGuard.finish("zh",p,x);throw new AssertionError("unguarded "+x);}catch(java.io.IOException expected){}
+        TranslationGuard.Protected price = TranslationGuard.protect("zh","这张票现在要150元，明天才会降价。");
+        TranslationGuard.verifyNaturalAmounts("zh", price, "ตั๋วนี้ราคา 150 หยวน พรุ่งนี้ราคาถึงจะลด");
+        TranslationGuard.verifyNaturalAmounts("th", TranslationGuard.protect("th","ตั๋วราคา 150 บาท"), "票价150泰铢。");
+        for (String wrong : new String[]{"ตั๋วนี้ราคา 150 บาท", "ตั๋วนี้ราคา 15 หยวน", "ตั๋วนี้จะลดราคาพรุ่งนี้"})
+            try { TranslationGuard.verifyNaturalAmounts("zh", price, wrong); throw new AssertionError(wrong); }
+            catch (java.io.IOException expected) { }
         verifyReferences("ห้องน้ำสาธารณะอยู่ทางซ้ายหรือขวา", "公共浴室在左边还是右边？", "公共洗手间在左边还是右边？");
         verifyReferences("ห้องอาบน้ำอยู่ทางซ้ายหรือขวา", "浴室在左边还是右边？", "浴室在左边还是右边？");
         verifyReferences("ห้องน้ำสาธารณะกับห้องอาบน้ำอยู่ที่ไหน", "公共洗手间和浴室在哪里？", "公共洗手间和浴室在哪里？");

@@ -96,6 +96,17 @@ final class TranslationGuard {
         for(char c:parts[1].toCharArray()){int d=chDigit(c);if(d<0)return null;s.append(d);}
         return s.toString();
     }
+    static String verifyNaturalAmounts(String source, Protected original, String translated) throws IOException {
+        String target = "th".equals(source) ? "zh" : "th";
+        // Compare amounts in the same canonical form in both texts. Preserve count
+        // and order so a changed or silently omitted price never appears as verified.
+        List<String> expected = new ArrayList<>();
+        for (String amount : original.markers) expected.addAll(protect(target, amount).markers);
+        if (expected.size() != original.markers.size()
+                || !expected.equals(protect(target, translated).markers)) throw markerError();
+        return translated;
+    }
+
     static String instruction(String source,Protected input) {
         boolean thai="th".equals(source);
         StringBuilder prompt = new StringBuilder();

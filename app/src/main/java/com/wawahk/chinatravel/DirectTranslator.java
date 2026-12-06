@@ -20,14 +20,17 @@ final class DirectTranslator implements AutoCloseable {
         if (handle == 0) handle = nativeOpen(model.getAbsolutePath());
         String prepared = TranslationGuard.neutralizeControlSyntax(text);
         TranslationGuard.Protected input = TranslationGuard.protect(source, prepared);
-        String instruction = TranslationGuard.instruction(source, input);
-        try {
-            return TranslationGuard.finish(source, input, generate(instruction));
-        } catch (IOException first) {
-            if (input.markers.isEmpty()) throw first;
-            return TranslationGuard.finish(source, input, generate(instruction +
-                    "\nImportant: retain all parameter labels exactly once, in the original order."));
+        if (!input.markers.isEmpty()) {
+            // Keep natural language and amount in the prompt; opaque labels made
+            // decoding this path exceed the interactive deadline.
+            TranslationGuard.Protected natural = new TranslationGuard.Protected(
+                    prepared, java.util.Collections.emptyList());
+            String out = TranslationGuard.finish(source, natural,
+                    generate(TranslationGuard.instruction(source, natural)));
+            return TranslationGuard.verifyNaturalAmounts(source, input, out);
         }
+        return TranslationGuard.finish(source, input,
+                generate(TranslationGuard.instruction(source, input)));
     }
     private String generate(String instruction) throws IOException {
         byte[] out = nativeTranslate(handle, instruction.getBytes(StandardCharsets.UTF_8));
