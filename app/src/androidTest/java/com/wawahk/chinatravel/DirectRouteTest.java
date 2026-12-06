@@ -46,6 +46,15 @@ public class DirectRouteTest {
             has(travel,"雨","左","书","等","门");
             String charge=send(a,"请先给手机充电，等雨停了再出门。");
             has(charge,"ฝน","โทรศัพท์");
+            assertEquals("这个多少钱？",send(a,"อันนี้ราคาเท่าไหร่"));
+            String directions=send(a,"ห้องน้ำไปทางไหน");
+            assertTrue(directions,directions.matches("(?:请问[，, ]*)?(?:洗手间|卫生间|厕所)怎么走？"));
+            String simpleMoney=send(a,"อันนี้ราคา 5 หยวน");
+            assertTrue(simpleMoney,simpleMoney.matches("这个(?:是)?(?:5|五)元[。.]?"));
+            String bag=send(a,"ช่วยถือกระเป๋าให้หน่อย ฉันจะไปซื้อขวดน้ำตรงหัวมุมแล้วกลับมา");
+            has(bag,"帮","包","水","回");
+            String window=send(a,"ตอนเช้าเปิดหน้าต่างไว้ แต่พอฝนเริ่มตกก็ปิดเลย");
+            has(window,"早","窗","雨","关");
             String allergy=send(a,"ลูกค้าแพ้ถั่วลิสง แต่ไม่แพ้นมวัว");
             assertTrue(allergy,allergy.contains("花生")&&allergy.contains("牛奶")&&allergy.contains("过敏")&&allergy.contains("不"));
             String fare=send(a,"这趟车的车票要92港元，不是92元人民币。");
