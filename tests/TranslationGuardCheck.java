@@ -17,11 +17,21 @@ final class TranslationGuardCheck {
         for (String wrong : new String[]{"ตั๋วนี้ราคา 150 บาท", "ตั๋วนี้ราคา 15 หยวน", "ตั๋วนี้จะลดราคาพรุ่งนี้"})
             try { TranslationGuard.verifyNaturalAmounts("zh", price, wrong); throw new AssertionError(wrong); }
             catch (java.io.IOException expected) { }
+        menu("ฉันกินเจในร้านนี้มีเมนูเจไหม", "我食素，不吃蛋奶，也不吃五辛。请问这家店有符合这些要求的素食菜吗？");
+        menu("ฉันกินเจในร้านมีเมนูเจบ้างไหม", "我食素，不吃蛋奶，也不吃五辛。请问这家店有符合这些要求的素食菜吗？");
+        menu("พวกเราทานวีแกนค่ะ ร้านคุณมีอาหารวีแกนให้เลือกไหมคะ", "我们吃纯素。请问你们店有纯素菜吗？");
+        menu("ฉันกินมังสวิรัติ ที่นี่มีเมนูเจหรือเปล่า", "我吃素食。请问这里有不含蛋奶和五辛的素食菜吗？");
+        for(String x:new String[]{"ฉันไม่ได้กินเจ ในร้านมีเมนูเจไหม","เพื่อนฉันกินเจ แต่ฉันกินไข่ ที่นี่มีเมนูเจไหม","ฉันกินเจ ในร้านมีเมนูเจไหม แล้วราคาเท่าไหร่"})
+            if(TranslationGuard.restaurantMenu("th",x)!=null)throw new AssertionError("unexpected scoped match: "+x);
         verifyReferences("ห้องน้ำสาธารณะอยู่ทางซ้ายหรือขวา", "公共浴室在左边还是右边？", "公共洗手间在左边还是右边？");
         verifyReferences("ห้องอาบน้ำอยู่ทางซ้ายหรือขวา", "浴室在左边还是右边？", "浴室在左边还是右边？");
         verifyReferences("ห้องน้ำสาธารณะกับห้องอาบน้ำอยู่ที่ไหน", "公共洗手间和浴室在哪里？", "公共洗手间和浴室在哪里？");
         verifyReferences("สุขาสาธารณะอยู่ทางไหน", "公共厕所怎么走？", "公共厕所怎么走？");
         System.out.println("Diet grammar, protected currency and context-specific public restroom PASS");
+    }
+    private static void menu(String source,String expected) {
+        String out=TranslationGuard.restaurantMenu("th",source);
+        if(!expected.equals(out))throw new AssertionError(source+" -> "+out);
     }
     private static void verifyReferences(String th, String actual, String expected) throws Exception {
         String result = TranslationGuard.finish("th", TranslationGuard.protect("th", th), actual);

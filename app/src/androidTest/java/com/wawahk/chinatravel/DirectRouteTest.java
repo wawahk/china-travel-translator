@@ -32,12 +32,17 @@ public class DirectRouteTest {
             }
             String diet=send(a,"พวกเราทานอาหารเจแบบที่กินนมและไข่ได้ค่ะ");
             assertTrue(diet,diet.contains("蛋奶素")&&diet.contains("鸡蛋")&&diet.contains("奶"));
+            String menu=send(a,"ฉันกินเจในร้านนี้มีเมนูเจไหม");
+            assertEquals("我食素，不吃蛋奶，也不吃五辛。请问这家店有符合这些要求的素食菜吗？",menu);
+            String variation=send(a,"ขอถามหน่อยค่ะ ดิฉันทานอาหารเจ ที่นี่มีอาหารเจให้เลือกไหมคะ");
+            assertTrue(variation,variation.contains("我食素") && variation.contains("这里") && variation.contains("五辛") && variation.endsWith("吗？"));
             String restroom=send(a,"ขอโทษนะคะ ห้องน้ำสาธารณะใกล้สถานีรถไฟอยู่ทางซ้ายหรือขวา");
             assertTrue(restroom,restroom.contains("洗手间")||restroom.contains("厕所"));
             assertTrue(restroom,restroom.contains("左")&&restroom.contains("右"));
             String amount=send(a,"这张票现在要150元，明天才会降价。");
             assertTrue(amount,amount.contains("150 หยวน"));
             assertFalse(amount,amount.contains("บาท"));
+            assertTrue(amount,amount.contains("พรุ่งนี้") && (amount.contains("ลด") || amount.contains("ถูกลง")));
         }
     }
 }

@@ -13,7 +13,8 @@ final class DirectTranslator implements AutoCloseable {
         if (!"th".equals(source) && !"zh".equals(source)) throw new IOException("Unsupported source language");
         if (text == null || text.trim().isEmpty()) return "";
         if (text.codePointCount(0, text.length()) > 1300) throw new IOException("ข้อความยาวเกินไป ให้แบ่งเป็นช่วงสั้น ๆ แล้วลองใหม่");
-        String scoped = TranslationGuard.dietaryStatement(source, text);
+        String scoped = TranslationGuard.restaurantMenu(source, text);
+        if (scoped == null) scoped = TranslationGuard.dietaryStatement(source, text);
         if (scoped != null) return scoped;
         if (!model.isFile()) throw new IOException("ยังไม่มีชุดแปลไทย–จีน ดาวน์โหลด 1.13 GB ในหน้าตั้งค่าก่อน");
         ensureLibrary();

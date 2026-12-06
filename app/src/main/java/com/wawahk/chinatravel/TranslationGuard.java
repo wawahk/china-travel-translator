@@ -14,6 +14,30 @@ final class TranslationGuard {
         final String subject = raw.startsWith("เรา") || raw.startsWith("พวกเรา") ? "我们" : "我";
         return subject + "吃蛋奶素，可以吃鸡蛋和奶制品。";
     }
+    private static final Pattern MENU_REQUEST = Pattern.compile(
+        "^(สวัสดี(?:ค่ะ|คะ|ครับ)?)?(?:ขอโทษ(?:นะ)?(?:ค่ะ|คะ|ครับ)?|ขอถามหน่อย(?:นะ)?(?:ค่ะ|คะ|ครับ)?|ขอสอบถาม)?"
+        + "(พวกเรา|ฉัน|ดิฉัน|ผม|เรา|หนู|ชั้น)?(?:กิน|ทาน|รับประทาน)(?:อาหาร)?(เจ|มังสวิรัติ|วีแกน)"
+        + "(?:นะคะ|ค่ะ|คะ|ครับ|นะ)?(?:(?:ที่นี่|ในร้านนี้|ในร้าน|ร้านนี้|ที่ร้านนี้|ร้านคุณ|ที่ร้านคุณ))?"
+        + "(?:พอจะ|มีไหม|มีหรือเปล่า)?มี(?:เมนู|อาหาร)(เจ|มังสวิรัติ|วีแกน)"
+        + "(?:ให้(?:ฉัน|ดิฉัน|ผม|เรา|หนู|ชั้น)?(?:เลือก|กิน|ทาน|รับประทาน))?"
+        + "(?:อะไร|อะไรบ้าง|บ้าง)?(?:มั้ย|ไหม|หรือเปล่า|หรือไม่|บ้าง)(?:นะคะ|ค่ะ|คะ|ครับ|ฮะ)?[?？.。!！]*$");
+    static String restaurantMenu(String from, String source) {
+        if (!"th".equals(from)) return null;
+        // Match the whole affirmative + question, not fragments inside negations or reports.
+        String key = source.replaceAll("[\\s\\p{Z}\\u200B\\u200C\\u200D,，.。]", "");
+        Matcher m = MENU_REQUEST.matcher(key);
+        if (!m.matches()) return null;
+        String diet = m.group(3), menu = m.group(4);
+        String subject = "พวกเรา".equals(m.group(2)) || "เรา".equals(m.group(2)) ? "我们" : "我";
+        String first = diet.equals("เจ") ? subject + "食素，不吃蛋奶，也不吃五辛"
+                : diet.equals("วีแกน") ? subject + "吃纯素" : subject + "吃素食";
+        String second = menu.equals("เจ")
+                ? (diet.equals("เจ") ? "符合这些要求的素食菜" : "不含蛋奶和五辛的素食菜")
+                : menu.equals("วีแกน") ? "纯素菜" : "素食菜";
+        String venue = key.contains("ร้านคุณ") ? "你们店" : (key.contains("ร้าน") ? "这家店" : (key.contains("ที่นี่")?"这里":""));
+        String greeting = m.group(1)!=null ? "你好，" : "";
+        return greeting + first + "。请问" + venue + "有" + second + "吗？";
+    }
     static String neutralizeControlSyntax(String s) {
         return s.replace("<｜hy_", "〈｜hy_").replace("<|hy_", "〈|hy_")
                 .replace("ZXAMOUNT", "ＺＸＡＭＯＵＮＴ");
