@@ -13,7 +13,15 @@ final class TranslationGuard {
     private static final Pattern JAY = Pattern.compile("(?:กิน|ทาน|รับประทาน)(?:\\s*อาหาร)?\\s*เจ(?!อ)");
 
     static String normalizedDietInput(String source, String text) {
-        return "th".equals(source) ? FIVE_SOURCE.matcher(text).replaceAll("ผักฉุน 5 อย่าง") : text;
+        if(!"th".equals(source))return text;
+        String normalized=FIVE_SOURCE.matcher(text).replaceAll("ผักฉุน 5 อย่าง");
+        if(JAY.matcher(normalized).find()){
+            // Separate joined list words from speech transcription; all source
+            // words still go to the engine, including the yes/no in each clause.
+            normalized=normalized.replaceAll("((?:กิน|ทาน|ดื่ม|รับประทาน)\\s*นม)\\s*(?=ไข่)", "$1และ")
+                .replaceAll("(เจ)\\s*(?=(?:ในร้านนี้|ร้านนี้|ในร้าน|ที่นี่|ร้านคุณ)\\s*(?:พอจะ)?\\s*มี)", "$1, ");
+        }
+        return normalized;
     }
 
     private static void verifyDietFidelity(String from,String in,String out) throws IOException {
