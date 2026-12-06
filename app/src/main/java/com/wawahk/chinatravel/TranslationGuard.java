@@ -7,52 +7,10 @@ import java.util.regex.*;
 final class TranslationGuard {
     private static final Pattern SAFE_DIET = Pattern.compile(
         "^(?:(?:พวกเรา|เรา|ฉัน|ดิฉัน|ผม|หนู|ชั้น)\\s*)?(?:ทาน|กิน|รับประทาน)\\s*(?:วีแกน|มังสวิรัติ|อาหารเจ|เจ)(?:\\s*(?:เป็น|แบบ|สูตร)\\s*(?:วีแกน|มังสวิรัติ|อาหารเจ|เจ)?)?(?:\\s*ที่)?\\s*(?:สามารถ\\s*)?(?:กิน|ทาน|รับประทาน)\\s*(?:ไข่(?:ไก่)?\\s*(?:กับ|และ|และก็)\\s*(?:นม|ผลิตภัณฑ์นม)|(?:นม|ผลิตภัณฑ์นม)\\s*(?:กับ|และ|และก็)\\s*ไข่(?:ไก่)?)\\s*(?:ได้|ด้วย)?\\s*(?:ค่ะ|คะ|ครับ|นะคะ)?[.!。！]?$");
-    // Apply the small grammar only when it can account for the entire utterance.
-    // ผัดฉุน is an ASR spelling variant only in the explicit five-plant phrase.
-
     private static final String FIVE_PUNGENT = "(?:(?:ผัก|ผัด)\\s*ฉุน\\s*(?:ทั้ง\\s*)?(?:5|๕|ห้า)\\s*(?:อย่าง|ชนิด|ประเภท)|(?:ผัก\\s*)?ห้าฉุน)";
     private static final Pattern FIVE_SOURCE = Pattern.compile(FIVE_PUNGENT);
     private static final Pattern STRICT_TARGET = Pattern.compile("纯素|純素|全素|严格素食|严格的素食");
     private static final Pattern JAY = Pattern.compile("(?:กิน|ทาน|รับประทาน)(?:\\s*อาหาร)?\\s*เจ(?!อ)");
-    private static final Pattern DIET_ONLY = Pattern.compile(
-        "^(พวกเรา|เรา|ฉัน|ดิฉัน|ผม|หนู|ชั้น)?\\s*(?:กิน|ทาน|รับประทาน)\\s*(?:อาหาร\\s*)?(เจ|มังสวิรัติ|วีแกน)"
-        + "(?:\\s*[,，;；]?\\s*(แต่|แล้วก็|และ|ก็)?\\s*ไม่\\s*(?:กิน|ทาน|รับประทาน)\\s*("+FIVE_PUNGENT+"))?"
-        + "\\s*(?:ค่ะ|คะ|ครับ|นะคะ|นะครับ)?\\s*[.!。！]?$");
-
-    private static final String DAIRY = "(?:ผลิตภัณฑ์นม|นมวัว|นม)";
-    private static final String EGG = "ไข่(?:ไก่)?";
-    private static final String CONJ_LIST = "\\s*(?:(?:และก็|และ|กับ)\\s*)?";
-    private static final String ALLOW_DAIRY_EGGS = "(?:(?<dairyA>"+DAIRY+")"+CONJ_LIST+EGG
-        +"|"+EGG+CONJ_LIST+"(?<dairyB>"+DAIRY+"))";
-    private static final Pattern DIET_PLUS = Pattern.compile(
-        "^(?<person>พวกเรา|เรา|ฉัน|ดิฉัน|ผม|หนู|ชั้น)?\\s*(?:กิน|ทาน|รับประทาน)\\s*(?:อาหาร\\s*)?(?<diet>เจ|มังสวิรัติ)"
-        +"\\s*(?:(?:แบบ|สูตร)(?:\\s*ที่)?\\s*)?(?:สามารถ\\s*)?(?:กิน|ทาน|ดื่ม|รับประทาน)\\s*"
-        +ALLOW_DAIRY_EGGS+"\\s*(?:ได้|ด้วย)?\\s*[,，;；]?\\s*(?<connector>แต่|แล้วก็|และ|ก็)?\\s*"
-        +"ไม่\\s*(?:กิน|ทาน|รับประทาน)\\s*"+FIVE_PUNGENT+"\\s*(?:ค่ะ|คะ|ครับ|นะคะ|นะครับ)?\\s*[.!。！]?$");
-    private static String dietWithDairyEggs(String raw) {
-        Matcher m=DIET_PLUS.matcher(raw);
-        if(!m.matches())return null;
-        String person=m.group("person"),dairy=m.group("dairyA");
-        boolean eggsFirst=dairy==null;
-        if(dairy==null)dairy=m.group("dairyB");
-        String subject=person==null?"":("เรา".equals(person)||"พวกเรา".equals(person)?"我们":"我");
-        String drink="ผลิตภัณฑ์นม".equals(dairy)?"吃奶制品":("นมวัว".equals(dairy)?"喝牛奶":"喝奶");
-        String foods=eggsFirst?"吃鸡蛋、"+drink:drink+"、吃鸡蛋";
-        String join="แต่".equals(m.group("connector"))?"但":(m.group("connector")==null?"":"也");
-        return subject+("เจ".equals(m.group("diet"))?"食素":"吃素食")+"，可以"+foods+"，"+join+"不吃五辛。";
-    }
-
-    private static String dietClauses(String raw) {
-        Matcher m=DIET_ONLY.matcher(raw);
-        if(!m.matches()) return null;
-        String person=m.group(1);
-        String subject=person==null?"":("เรา".equals(person)||"พวกเรา".equals(person)?"我们":"我");
-        String diet="เจ".equals(m.group(2))?"食素":("วีแกน".equals(m.group(2))?"吃纯素":"吃素食");
-        if(m.group(4)==null) return subject+diet+"。";
-        String connector=m.group(3);
-        String join="แต่".equals(connector)?"但":(connector==null?"":"也");
-        return subject+diet+"，"+join+"不吃五辛。";
-    }
 
     static String normalizedDietInput(String source, String text) {
         return "th".equals(source) ? FIVE_SOURCE.matcher(text).replaceAll("ผักฉุน 5 อย่าง") : text;
@@ -67,7 +25,7 @@ final class TranslationGuard {
            (sourceEggs&&!out.matches("(?s).*(?:蛋|卵).*"))||
            (FIVE_SOURCE.matcher(in).find()&&!out.contains("五辛")))
             throw new IOException("คำแปลตกข้อมูลเกี่ยวกับอาหาร กรุณาลองอีกครั้ง");
-        if(STRICT_TARGET.matcher(out).find()||
+        if(!out.contains("食素") || STRICT_TARGET.matcher(out).find()||
             (!FIVE_SOURCE.matcher(in).find() && !in.contains("ฉุน") && out.contains("五辛"))||
             (!in.matches("(?s).*(?:แต่|ทว่า|อย่างไรก็ตาม|ถึงอย่างนั้น|แม้|ทั้งที่|กลับ).*") &&
               out.matches("(?s).*(?:但(?:是)?|不过|然而|可是).*"))||
@@ -76,27 +34,6 @@ final class TranslationGuard {
             throw new IOException("คำแปลเปลี่ยนความหมายหรือเติมข้อจำกัดเรื่องอาหาร กรุณาลองอีกครั้ง");
     }
 
-    static String dietaryStatement(String direction, String s) {
-        if (!"th".equals(direction)) return null;
-        final String raw = s.trim();
-        String composed=dietWithDairyEggs(raw);
-        if(composed==null)composed=dietClauses(raw);
-        if(composed!=null)return composed;
-        if (!SAFE_DIET.matcher(raw).matches()) return null;
-        final String subject = raw.startsWith("เรา") || raw.startsWith("พวกเรา") ? "我们" : "我";
-        return subject + "吃蛋奶素，可以吃鸡蛋和奶制品。";
-    }
-    private static final Pattern MENU_REQUEST = Pattern.compile(
-        "^(สวัสดี(?:ค่ะ|คะ|ครับ)?)?(?:ขอโทษ(?:นะ)?(?:ค่ะ|คะ|ครับ)?|ขอถามหน่อย(?:นะ)?(?:ค่ะ|คะ|ครับ)?|ขอสอบถาม)?"
-        + "(พวกเรา|ฉัน|ดิฉัน|ผม|เรา|หนู|ชั้น)?(?:กิน|ทาน|รับประทาน)(?:อาหาร)?(เจ|มังสวิรัติ|วีแกน)"
-        + "(?:นะคะ|ค่ะ|คะ|ครับ|นะ)?(?:(?:ที่นี่|ในร้านนี้|ในร้าน|ร้านนี้|ที่ร้านนี้|ร้านคุณ|ที่ร้านคุณ))?"
-        + "(?:พอจะ|มีไหม|มีหรือเปล่า)?มี(?:เมนู|อาหาร)(เจ|มังสวิรัติ|วีแกน)"
-        + "(?:ให้(?:ฉัน|ดิฉัน|ผม|เรา|หนู|ชั้น)?(?:เลือก|กิน|ทาน|รับประทาน))?"
-        + "(?:อะไร|อะไรบ้าง|บ้าง)?(?:มั้ย|ไหม|หรือเปล่า|หรือไม่|บ้าง)(?:นะคะ|ค่ะ|คะ|ครับ|ฮะ)?[?？.。!！]*$");
-    private static final Pattern MENU_ONLY = Pattern.compile(
-        "^(ขอถามหน่อย|ขอสอบถาม|ขอโทษ(?:นะ)?(?:ค่ะ|คะ|ครับ)?)?"
-        + "(ในร้านนี้|ร้านนี้|ที่ร้านนี้|ที่นี่|ร้านคุณ|ที่ร้านคุณ)?(?:พอจะ|พอ)?มี(?:เมนู|อาหาร)"
-        + "(เจ|มังสวิรัติ|วีแกน)(?:อะไรบ้าง|บ้าง)?(?:ไหม|มั้ย|หรือเปล่า|หรือไม่)(?:นะคะ|ค่ะ|คะ|ครับ|ฮะ)?[?？!！]*$");
     private static final Pattern TH_DIET_TERM = Pattern.compile(
         "(?:เมนู|อาหาร|กิน|ทาน|รับประทาน)\\s*เจ(?!อ)|มังสวิรัติ|วีแกน");
     private static final Pattern TH_VEGAN = Pattern.compile("วีแกน");
@@ -114,34 +51,6 @@ final class TranslationGuard {
         }
     }
 
-    static String restaurantMenu(String from, String source) {
-        if (!"th".equals(from)) return null;
-        // Match the whole affirmative + question, not fragments inside negations or reports.
-        String key = source.replaceAll("[\\s\\p{Z}\\u200B\\u200C\\u200D,，.。]", "");
-        Matcher shortMenu = MENU_ONLY.matcher(key);
-        if (shortMenu.matches()) {
-            String venue = shortMenu.group(2);
-            String place = venue == null ? "" : venue.contains("ร้านคุณ") ? "你们店"
-                    : venue.equals("ที่นี่") ? "这里" : "这家店";
-            String term = shortMenu.group(3).equals("วีแกน") ? "纯素" : "素食";
-            boolean justFood = key.matches(".*มีอาหาร(?:เจ|มังสวิรัติ|วีแกน).*");
-            return (shortMenu.group(1) == null ? "" : "请问") + place + "有"
-                    + term + (justFood ? "" : "菜单") + "吗？";
-        }
-        Matcher m = MENU_REQUEST.matcher(key);
-        if (!m.matches()) return null;
-        String diet = m.group(3), menu = m.group(4);
-        String subject = "พวกเรา".equals(m.group(2)) || "เรา".equals(m.group(2)) ? "我们" : "我";
-        String first = diet.equals("เจ") ? subject + "食素"
-                : diet.equals("วีแกน") ? subject + "吃纯素" : subject + "吃素食";
-        String second = menu.equals("เจ")
-                ? "素食菜单"
-                : menu.equals("วีแกน") ? "纯素菜" : "素食菜";
-        String venue = key.contains("ร้านคุณ") ? "你们店" : (key.contains("ร้าน") ? "这家店" : (key.contains("ที่นี่")?"这里":""));
-        String greeting = m.group(1)!=null ? "你好，" : "";
-        String polite = key.startsWith("ขอถาม") || key.startsWith("ขอสอบถาม") || key.startsWith("ขอโทษ") ? "请问" : "";
-        return greeting + first + "，" + polite + venue + "有" + second + "吗？";
-    }
     static String neutralizeControlSyntax(String s) {
         return s.replace("<｜hy_", "〈｜hy_").replace("<|hy_", "〈|hy_")
                 .replace("ZXAMOUNT", "ＺＸＡＭＯＵＮＴ");
