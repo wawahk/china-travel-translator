@@ -124,11 +124,28 @@ final class TranslationGuard {
         }
         m.appendTail(restored);
         if(i!=input.markers.size()||restored.toString().toUpperCase(Locale.ROOT).contains("ZXAMOUNT"))throw markerError();
-        out=restored.toString();
+        out=resolveExplicitPublicToilet(from, input.text, restored.toString());
         Pattern target=Pattern.compile("th".equals(from)?"\\p{IsHan}":"[\\u0E01-\\u0E5B]");
         if(out.isEmpty()||(!target.matcher(out).find() && input.text.matches("(?s).*\\p{L}.*")))throw new IOException("ตรวจภาษาในคำแปลไม่ได้ ลองแบ่งข้อความแล้วแปลใหม่");
         if(out.contains("\ufffd")||out.contains("<｜hy_"))throw new IOException("คำแปลไม่สมบูรณ์ กรุณาลองอีกครั้ง");
         return out;
+    }
+
+    // Thai explicitly names an accessible public toilet, rather than an unknown bathroom.
+    // Correct a single wrong referent only when there is no competing bathing-room context.
+    private static final Pattern PUBLIC_TOILET = Pattern.compile("ห้องน้ำสาธารณะ|สุขาสาธารณะ|ห้องสุขาสาธารณะ");
+    private static final Pattern TH_BATHING = Pattern.compile("อาบน้ำ|ฝักบัว|อ่างอาบน้ำ|ชำระล้าง");
+    private static final Pattern ZH_BATHROOM = Pattern.compile("(?:公共|公用)?(?:浴室|浴间|洗澡间)");
+    private static String resolveExplicitPublicToilet(String from, String original, String chinese) {
+        if (!"th".equals(from) || TH_BATHING.matcher(original).find()) return chinese;
+        Matcher terms = PUBLIC_TOILET.matcher(original);
+        if (!terms.find() || terms.find()) return chinese;
+        if (chinese.contains("洗手间") || chinese.contains("卫生间") || chinese.contains("厕所")) return chinese;
+        Matcher mistake = ZH_BATHROOM.matcher(chinese);
+        if (!mistake.find()) return chinese;
+        int start = mistake.start(), end = mistake.end();
+        if (mistake.find()) return chinese;
+        return chinese.substring(0,start) + "公共洗手间" + chinese.substring(end);
     }
     private static IOException markerError(){return new IOException("ตรวจสอบจำนวนเงินในคำแปลไม่ได้ ลองแบ่งข้อความเป็นประโยคสั้น ๆ");}
 }
