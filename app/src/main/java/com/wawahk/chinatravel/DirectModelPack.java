@@ -9,24 +9,29 @@ import java.security.MessageDigest;
 import java.util.Locale;
 
 final class DirectModelPack {
-    static final long BYTES = 1133080448L;
-    static final String SHA = "dc5f44fcf1fa496ee7ad725982c0c8c553a4de00259b53af84c4b89fb0c06699";
-    private static final String URL = "https://huggingface.co/tencent/Hy-MT2-1.8B-GGUF/resolve/6c541cd9ceb0f6ae60efb2c29fb597a498203db1/Hy-MT2-1.8B-Q4_K_M.gguf";
+    static final long BYTES = 1348432160L;
+    static final String SHA = "bae6e591103654ff43ef0de7d1492f6e6df1f955505f6bb2cc52e86fc399a942";
+    private static final String URL = "https://huggingface.co/tencent/Hy-MT3-1.8B-GGUF/resolve/main/Hy-MT3-1.8B-Q4_K_M.gguf";
     final File directory, model;
     DirectModelPack(Context context) {
         directory = new File(context.getNoBackupFilesDir(), "direct-th-zh");
-        model = new File(directory, "hymt2-" + SHA.substring(0, 12) + ".gguf");
+        model = new File(directory, "hymt3-" + SHA.substring(0, 12) + ".gguf");
     }
     boolean ready() { return model.isFile() && model.length() == BYTES; }
+    File forTranslation() {
+        if (ready()) return model;
+        File installedV2=new File(directory,"hymt2-dc5f44fcf1fa.gguf");
+        return installedV2.isFile()&&installedV2.length()==1133080448L?installedV2:model;
+    }
     interface Progress { void report(int percent); }
     synchronized void download(Progress progress) throws Exception {
         if (ready()) return;
         if (!directory.isDirectory() && !directory.mkdirs()) throw new IOException("เปิดพื้นที่เก็บชุดภาษาไม่ได้");
-        File part = new File(directory, ".download");
+        File part = new File(directory, ".hymt3-download");
         long offset = part.length();
         if (offset > BYTES) { if (!part.delete()) throw new IOException("ล้างไฟล์ที่ดาวน์โหลดไม่ครบไม่ได้"); offset = 0; }
         if (new StatFs(directory.getPath()).getAvailableBytes() < BYTES - offset + 100_000_000L)
-            throw new IOException("พื้นที่ไม่พอ ต้องมีพื้นที่สำหรับชุดภาษา 1.13 GB");
+            throw new IOException("พื้นที่ไม่พอ ต้องมีพื้นที่สำหรับชุดภาษา 1.35 GB");
         if (offset < BYTES) {
             HttpURLConnection c = (HttpURLConnection) new URL(URL).openConnection();
             c.setConnectTimeout(20000); c.setReadTimeout(45000);
