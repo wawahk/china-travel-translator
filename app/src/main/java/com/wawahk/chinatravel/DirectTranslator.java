@@ -48,7 +48,7 @@ final class DirectTranslator implements AutoCloseable {
         }
     }
     private static boolean diet(String source) {
-        return source.contains("กินเจ") || source.contains("ทานเจ") || source.contains("รับประทานเจ");
+        return source.matches("(?s).*(?:กิน|ทาน|รับประทาน)(?:\\s*อาหาร)?\\s*เจ(?!อ).*");
     }
     // Disambiguate food reactions from losing a game, without adding ingredients or changing polarity.
     private static String clarify(String source) {
@@ -82,6 +82,7 @@ final class DirectTranslator implements AutoCloseable {
         StringBuilder out=new StringBuilder();
         String[][] table=lang.equals("泰语")?zhTh:lang.equals("简体中文")?thZh:new String[0][];
         for(String[] entry:table)if(src.contains(entry[0]))out.append(entry[0]).append("→").append(entry[1]).append("；");
+        if(lang.equals("简体中文")&&diet(src))out.append("泰语饮食动词带เจ→食素，准确保留原文是否、能否食用任何明示食材；");
         if(lang.equals("简体中文")&&src.matches("(?s).*แพ้\\s*(?:นม|ไข่|ถั่ว|งา|กุ้ง|ปู|อาหารทะเล|แป้งสาลี|กลูเตน|ปลา).*"))
             out.append("涉及某种食物时，แพ้→对该食物过敏；用于体育时仍是输；区分每个肯定和否定；");
         return out.toString();
