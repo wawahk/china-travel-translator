@@ -14,13 +14,12 @@ import android.provider.MediaStore;
 import android.graphics.Bitmap;
 import androidx.core.content.FileProvider;
 import java.io.File;
-import com.google.mlkit.common.model.DownloadConditions;
-import com.google.mlkit.nl.translate.*;
 import com.google.mlkit.vision.common.InputImage;
 import com.google.mlkit.vision.text.TextRecognition;
 import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions;
 import org.json.JSONObject;
 import java.util.*;
+import java.util.concurrent.*;
 
 public class MainActivity extends Activity {
  android.widget.FrameLayout root,livePanel;
@@ -32,7 +31,6 @@ public class MainActivity extends Activity {
  long lastFrame=0;
  String lastLiveText="",lastLiveOutput="";
  com.google.mlkit.vision.text.TextRecognizer liveReader;
- Translator liveTranslator;
  WebView web;
  TextToSpeech tts;
  static final int PICK=12,CAMERA=13,MIC_PERMISSION=30;
@@ -42,13 +40,16 @@ public class MainActivity extends Activity {
  double frac(double n,double fallback){return Double.isFinite(n)&&n>=0&&n<=1?n:fallback;}
  SpeechRecognizer speechRecognizer;
  String pendingLanguage="th";
- final Map<String,Translator> translatorCache=new HashMap<>();
- final Set<String> readyPairs=new HashSet<>(),downloadingPairs=new HashSet<>();
- final Map<String,ArrayList<TranslationRequest>> waitingTranslations=new HashMap<>();
- static class TranslationRequest { final String text,id; TranslationRequest(String t,String i){text=t;id=i;} }
+ final ExecutorService translations=Executors.newSingleThreadExecutor();
+ final ExecutorService modelDownloads=Executors.newSingleThreadExecutor();
+ final DirectTranslator translator=new DirectTranslator();
+ DirectModelPack modelPack;
+ boolean modelDownloading=false;
+ ProgressDialog packProgress;
 
  public void onCreate(Bundle b){
   super.onCreate(b);
+  modelPack = new DirectModelPack(this);
   if(b!=null&&b.getString("cameraOutputUri")!=null)cameraOutputUri=Uri.parse(b.getString("cameraOutputUri"));
   getWindow().getDecorView().setSystemUiVisibility(5894|1024|512);
   web=new WebView(this);
@@ -99,53 +100,10 @@ public class MainActivity extends Activity {
    runOnUiThread(()->translateOnMain(text,source,requestId));
   }
   void translateOnMain(String text,String source,String requestId){
-   // Preserve the complete source. Never replace it based on a keyword.
-   String from=source.equals("zh")?TranslateLanguage.CHINESE:TranslateLanguage.THAI;
-   String to=source.equals("zh")?TranslateLanguage.THAI:TranslateLanguage.CHINESE;
-   String key=from+"->"+to;
-   Translator translator=translatorCache.get(key);
-   if(translator==null){
-    translator=Translation.getClient(new TranslatorOptions.Builder().setSourceLanguage(from).setTargetLanguage(to).build());
-    translatorCache.put(key,translator);
-   }
-   TranslationRequest request=new TranslationRequest(text,requestId);
-   if(readyPairs.contains(key)){runTranslation(translator,request);return;}
-   ArrayList<TranslationRequest> waiting=waitingTranslations.get(key);
-   if(waiting==null){waiting=new ArrayList<>();waitingTranslations.put(key,waiting);}
-   waiting.add(request);
-   if(downloadingPairs.contains(key))return;
-   downloadingPairs.add(key);
-   Translator cached=translator;
-   cached.downloadModelIfNeeded(new DownloadConditions.Builder().build())
-    .addOnSuccessListener(v->{
-     downloadingPairs.remove(key);readyPairs.add(key);
-     ArrayList<TranslationRequest> requests=waitingTranslations.remove(key);
-     if(requests!=null)for(TranslationRequest item:requests)runTranslation(cached,item);
-    })
-    .addOnFailureListener(e->{
-     downloadingPairs.remove(key);
-     ArrayList<TranslationRequest> requests=waitingTranslations.remove(key);
-     if(requests!=null)for(TranslationRequest item:requests)sendTranslation(null,"ดาวน์โหลดโมเดลแปลไม่สำเร็จ ตรวจอินเทอร์เน็ต แล้วลองดาวน์โหลดชุดภาษาในหน้าตั้งค่า",item.id);
-    });
+   translateDirect(text,source,(out,error)->sendTranslation(out,error,requestId));
   }
-  void runTranslation(Translator translator,TranslationRequest request){
-   translator.translate(request.text)
-    .addOnSuccessListener(out->sendTranslation(out,null,request.id))
-    .addOnFailureListener(e->sendTranslation(null,"แปลไม่สำเร็จ กรุณาลองอีกครั้ง",request.id));
-  }
-  @JavascriptInterface public void downloadLanguage(String language){
-   if("th".equals(language))downloadLanguageList(new String[]{TranslateLanguage.THAI});
-   else if("zh".equals(language))downloadLanguageList(new String[]{TranslateLanguage.CHINESE});
-  }
-  @JavascriptInterface public void downloadModels(){ downloadLanguageList(new String[]{TranslateLanguage.THAI,TranslateLanguage.CHINESE}); }
-  void downloadLanguageList(String[] langs){
-   for(String language:langs){
-    Translator tr=Translation.getClient(new TranslatorOptions.Builder().setSourceLanguage(language).setTargetLanguage(language.equals(TranslateLanguage.THAI)?TranslateLanguage.CHINESE:TranslateLanguage.THAI).build());
-    tr.downloadModelIfNeeded(new DownloadConditions.Builder().build())
-     .addOnSuccessListener(v->{tr.close();web.post(()->web.evaluateJavascript("window.modelStatus('ดาวน์โหลดชุดภาษาเรียบร้อยแล้ว ใช้งานออฟไลน์ได้')",null));})
-     .addOnFailureListener(e->{tr.close();web.post(()->web.evaluateJavascript("window.modelStatus('ดาวน์โหลดไม่สำเร็จ กรุณาลองใหม่เมื่อเชื่อมต่ออินเทอร์เน็ต')",null));});
-   }
-  }
+  @JavascriptInterface public void downloadLanguage(String language){runOnUiThread(()->confirmDirectPack());}
+  @JavascriptInterface public void downloadModels(){runOnUiThread(()->confirmDirectPack());}
   @JavascriptInterface public void selectImage(){runOnUiThread(()->{liveWanted=false;stopLive();try{Intent i=new Intent(Intent.ACTION_GET_CONTENT);i.setType("image/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,PICK);}catch(Exception e){cameraError("เปิดอัลบั้มไม่สำเร็จ");}});}
   @JavascriptInterface public void captureImage(){
    runOnUiThread(()->{
@@ -169,6 +127,53 @@ public class MainActivity extends Activity {
  }
 
  
+ interface TranslationCallback {void done(String out,String error);}
+ void translateDirect(String text,String source,TranslationCallback callback){
+  if(isDestroyed()||translations.isShutdown())return;
+  translations.execute(()->{
+   String out=null,error=null;
+   try{out=translator.translate(modelPack.model,source,text);}
+   catch(java.io.IOException e){
+    String detail=e.getMessage();
+    error=detail!=null&&detail.matches("(?s).*[\\u0E01-\\u0E5B].*")?detail:"ระบบแปลไทย–จีนทำงานไม่สำเร็จ ลองแบ่งเป็นประโยคสั้น ๆ";
+   }catch(RuntimeException|LinkageError e){error="เปิดระบบแปลไทย–จีนไม่ได้ กรุณาลองเปิดแอปใหม่";}
+   final String result=out,problem=error;
+   runOnUiThread(()->{if(!isDestroyed())callback.done(result,problem);});
+  });
+ }
+ void modelStatus(String message){
+  if(web!=null&&!isDestroyed())web.evaluateJavascript("window.modelStatus("+JSONObject.quote(message)+")",null);
+ }
+ void confirmDirectPack(){
+  if(modelPack.ready()){modelStatus("ชุดแปลไทย–จีนพร้อมใช้แบบออฟไลน์แล้ว");return;}
+  if(modelDownloading){if(packProgress!=null)packProgress.show();return;}
+  new AlertDialog.Builder(this).setTitle("ดาวน์โหลดชุดแปลไทย–จีน")
+   .setMessage("ใช้พื้นที่ 1.13 GB รองรับภาษาไทยและจีนกลางในชุดเดียว หลังดาวน์โหลดจะแปลในเครื่อง ไม่ส่งข้อความไปภายนอก แนะนำให้ใช้ Wi-Fi")
+   .setNegativeButton("ยังไม่ดาวน์โหลด",null)
+   .setPositiveButton("ดาวน์โหลด",(d,w)->startDirectPack()).show();
+ }
+ void startDirectPack(){
+  if(modelDownloading||modelDownloads.isShutdown())return;
+  modelDownloading=true;
+  packProgress=new ProgressDialog(this);
+  packProgress.setTitle("ชุดแปลไทย–จีน");
+  packProgress.setMessage("กำลังดาวน์โหลด");
+  packProgress.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
+  packProgress.setMax(100);
+  packProgress.setCancelable(true);
+  packProgress.setCanceledOnTouchOutside(false);
+  packProgress.show();
+  modelDownloads.execute(()->{
+   String status;
+   try{
+    modelPack.download(p->runOnUiThread(()->{if(packProgress!=null){packProgress.setProgress(p);if(p==100)packProgress.setMessage("กำลังตรวจไฟล์");}}));
+    status="ดาวน์โหลดเสร็จแล้ว แปลไทย–จีนออฟไลน์ได้";
+   }catch(java.io.IOException e){status="ดาวน์โหลดไม่สำเร็จ ลองต่อจากหน้าตั้งค่า: "+e.getMessage();}
+   catch(Exception e){status="ดาวน์โหลดไม่สำเร็จ ตรวจพื้นที่หรืออินเทอร์เน็ตแล้วลองใหม่";}
+   final String result=status;
+   runOnUiThread(()->{modelDownloading=false;if(packProgress!=null){packProgress.dismiss();packProgress=null;}modelStatus(result);});
+  });
+ }
  void startSpeechRecognition(){
   if(!SpeechRecognizer.isRecognitionAvailable(this)){sendSpeechError("เครื่องนี้ไม่มีบริการรู้จำเสียง กรุณาตรวจสอบบริการเสียงของ Android");return;}
   try{
@@ -279,9 +284,8 @@ public class MainActivity extends Activity {
   android.widget.FrameLayout.LayoutParams box=new android.widget.FrameLayout.LayoutParams((int)(w*liveW),(int)(h*liveH));box.leftMargin=(int)(w*liveX);box.topMargin=(int)(h*liveY);
   root.addView(livePanel,box);
   liveReader=TextRecognition.getClient(new ChineseTextRecognizerOptions.Builder().build());
-  liveTranslator=Translation.getClient(new TranslatorOptions.Builder().setSourceLanguage(TranslateLanguage.CHINESE).setTargetLanguage(TranslateLanguage.THAI).build());
-  liveReady=false;lastLiveText="";lastLiveOutput="";frameBusy=false;
-  liveTranslator.downloadModelIfNeeded(new DownloadConditions.Builder().build()).addOnSuccessListener(v->{if(epoch==liveEpoch){liveReady=true;liveText.setText("ส่องข้อความจีน คำแปลไทยจะแสดงอัตโนมัติ");}}).addOnFailureListener(e->{if(epoch==liveEpoch)liveText.setText("ดาวน์โหลดชุดภาษาไม่ได้ กรุณาตรวจอินเทอร์เน็ตแล้วเปิดหน้านี้ใหม่");});
+  liveReady=modelPack.ready();lastLiveText="";lastLiveOutput="";frameBusy=false;
+  liveText.setText(liveReady?"ส่องข้อความจีน คำแปลไทยจะแสดงอัตโนมัติ":"ดาวน์โหลดชุดแปลไทย–จีนในหน้าตั้งค่าก่อนใช้กล้องแปล");
   liveTexture.setSurfaceTextureListener(new android.view.TextureView.SurfaceTextureListener(){
    public void onSurfaceTextureAvailable(android.graphics.SurfaceTexture surface,int width,int height){
     try{
@@ -315,14 +319,19 @@ public class MainActivity extends Activity {
    if(text.isEmpty()){lastLiveText="";liveText.setText("ส่องข้อความจีนให้ชัด");frameBusy=false;return;}
    if(text.equals(lastLiveText)){frameBusy=false;return;}
    if(lastLiveOutput.isEmpty())liveText.setText("อ่านข้อความจีนแล้ว กำลังแปลเป็นภาษาไทย…");
-   liveTranslator.translate(text).addOnSuccessListener(out->{if(epoch==liveEpoch){lastLiveText=text;lastLiveOutput=out;liveText.setText("คำแปลภาษาไทย\n"+out+"\n\nต้นฉบับภาษาจีน\n"+text);frameBusy=false;}}).addOnFailureListener(e->{if(epoch==liveEpoch){liveText.setText("แปลไม่สำเร็จ กำลังลองใหม่");frameBusy=false;}});
+   translateDirect(text,"zh",(out,error)->{
+    if(epoch!=liveEpoch)return;
+    lastLiveText=text; frameBusy=false;
+    if(error==null){lastLiveOutput=out;liveText.setText("คำแปลภาษาไทย\n"+out+"\n\nต้นฉบับภาษาจีน\n"+text);}
+    else liveText.setText(error);
+   });
   }).addOnFailureListener(e->{if(epoch==liveEpoch){liveText.setText("อ่านข้อความไม่ได้ ลองส่องให้ใกล้ขึ้น");frameBusy=false;}});
  }
  void releaseLiveCamera(){if(liveCamera!=null){liveCamera.setPreviewCallback(null);liveCamera.stopPreview();liveCamera.release();liveCamera=null;}}
- void stopLive(){liveEpoch++;releaseLiveCamera();if(livePanel!=null){root.removeView(livePanel);livePanel=null;}if(liveReader!=null){liveReader.close();liveReader=null;}if(liveTranslator!=null){liveTranslator.close();liveTranslator=null;}frameBusy=false;}
+ void stopLive(){liveEpoch++;releaseLiveCamera();if(livePanel!=null){root.removeView(livePanel);livePanel=null;}if(liveReader!=null){liveReader.close();liveReader=null;}frameBusy=false;}
  @Override protected void onPause(){stopLive();super.onPause();}
  @Override protected void onResume(){super.onResume();if(liveWanted&&checkSelfPermission(android.Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED)root.post(()->startLive());}
  public void onBackPressed(){if(web!=null)web.evaluateJavascript("window.backPage()",null);}
- protected void onDestroy(){if(speechRecognizer!=null){speechRecognizer.cancel();speechRecognizer.destroy();}for(Translator tr:translatorCache.values())tr.close();translatorCache.clear();readyPairs.clear();downloadingPairs.clear();waitingTranslations.clear();if(tts!=null){tts.stop();tts.shutdown();}super.onDestroy();}
+ protected void onDestroy(){if(speechRecognizer!=null){speechRecognizer.cancel();speechRecognizer.destroy();}if(packProgress!=null){packProgress.dismiss();packProgress=null;}modelDownloads.shutdownNow();translations.execute(()->translator.close());translations.shutdown();if(tts!=null){tts.stop();tts.shutdown();}super.onDestroy();}
 }
 

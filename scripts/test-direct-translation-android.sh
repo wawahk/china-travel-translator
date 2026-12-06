@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+id=com.wawahk.chinatravel.v121
+dir=no_backup/direct-th-zh
+file=hymt2-dc5f44fcf1fa.gguf
+adb install qa/app.apk
+adb install qa/test.apk
+adb shell run-as "$id" mkdir -p "$dir"
+adb shell -T "run-as $id sh -c 'cat > $dir/$file'" < /tmp/verified.gguf
+adb shell run-as "$id" wc -c "$dir/$file" | grep -F '1133080448 '
+adb shell svc wifi disable
+adb shell svc data disable
+adb shell am instrument -w -r -e class com.wawahk.chinatravel.DirectRouteTest "$id.test/androidx.test.runner.AndroidJUnitRunner" | tee release/android-offline-inference.txt
+grep -F 'OK (1 test)' release/android-offline-inference.txt

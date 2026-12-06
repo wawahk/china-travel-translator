@@ -71,7 +71,7 @@ function draw(){
  }
 }
 function backPage(){var d=document.getElementById('dialog');if(!d.classList.contains('hidden'))closeDialog();else if(page!==0)go(0)}window.backPage=backPage;
-function downloadThemeLanguage(l){if(!window.App)return;toast('กำลังดาวน์โหลดชุดภาษา…');if(typeof App.downloadLanguage==='function')App.downloadLanguage(l);else App.downloadModels()}
+function downloadThemeLanguage(l){if(!window.App)return;if(typeof App.downloadLanguage==='function')App.downloadLanguage(l);else App.downloadModels()}
 function elButton(label,glyph,fn){var b=document.createElement('button');b.className='miniAction';b.type='button';b.setAttribute('aria-label',label);b.textContent=glyph;b.onclick=fn;return b}
 function appendRow(root,th,cn,allowSave){
  var card=document.createElement('article');card.className='themeRow';
@@ -182,7 +182,7 @@ function sendText(text){
  var status=document.getElementById('listenStatus');if(status){status.textContent='กำลังแปล…';status.classList.add('active')}
  var match=findOfflinePhrase(textValue,direction);
  if(match){msg.result=match;msg.status='done';pendingMessage=null;renderChat();saveToHistory(msg,msg.result);if(status){status.textContent='แปลแล้ว • ใช้ประโยคพื้นฐาน';status.classList.remove('active')}return}
- msg.timer=setTimeout(function(){if(pendingMessage!==msg)return;msg.status='error';msg.error='แปลไม่สำเร็จภายใน 20 วินาที ตรวจอินเทอร์เน็ตหรือชุดภาษา แล้วลองใหม่';pendingMessage=null;renderChat();if(status){status.textContent='แปลไม่สำเร็จ ลองอีกครั้ง';status.classList.remove('active')}},20000);
+ msg.timer=setTimeout(function(){if(pendingMessage!==msg)return;msg.status='error';msg.error='แปลใช้เวลานานกว่าปกติ ลองแบ่งข้อความให้สั้นลง';pendingMessage=null;renderChat();if(status){status.textContent='แปลไม่สำเร็จ ลองอีกครั้ง';status.classList.remove('active')}},120000);
  try{App.translate(textValue,direction,requestId)}catch(e){clearTimeout(msg.timer);msg.status='error';msg.error='เปิดบริการแปลไม่สำเร็จ';pendingMessage=null;renderChat();if(status){status.textContent=msg.error;status.classList.remove('active')}}
 }
 function renderChat(){
