@@ -21,10 +21,41 @@ final class TranslationGuard {
         + "(?:พอจะ|มีไหม|มีหรือเปล่า)?มี(?:เมนู|อาหาร)(เจ|มังสวิรัติ|วีแกน)"
         + "(?:ให้(?:ฉัน|ดิฉัน|ผม|เรา|หนู|ชั้น)?(?:เลือก|กิน|ทาน|รับประทาน))?"
         + "(?:อะไร|อะไรบ้าง|บ้าง)?(?:มั้ย|ไหม|หรือเปล่า|หรือไม่|บ้าง)(?:นะคะ|ค่ะ|คะ|ครับ|ฮะ)?[?？.。!！]*$");
+    private static final Pattern MENU_ONLY = Pattern.compile(
+        "^(ขอถามหน่อย|ขอสอบถาม|ขอโทษ(?:นะ)?(?:ค่ะ|คะ|ครับ)?)?"
+        + "(ในร้านนี้|ร้านนี้|ที่ร้านนี้|ที่นี่|ร้านคุณ|ที่ร้านคุณ)?(?:พอจะ|พอ)?มี(?:เมนู|อาหาร)"
+        + "(เจ|มังสวิรัติ|วีแกน)(?:อะไรบ้าง|บ้าง)?(?:ไหม|มั้ย|หรือเปล่า|หรือไม่)(?:นะคะ|ค่ะ|คะ|ครับ|ฮะ)?[?？!！]*$");
+    private static final Pattern TH_DIET_TERM = Pattern.compile(
+        "(?:เมนู|อาหาร|กิน|ทาน|รับประทาน)\\s*เจ(?!อ)|มังสวิรัติ|วีแกน");
+    private static final Pattern TH_VEGAN = Pattern.compile("วีแกน");
+    private static final Pattern KANA = Pattern.compile("[\\u3041-\\u3096\\u30A1-\\u30FA\\uFF66-\\uFF9F]+");
+    private static void verifyNoAddedKana(String input, String output) throws IOException {
+        // Preserve a literal Japanese name/quotation written in the source; reject new kana in either target.
+        Map<String,Integer> counts = new HashMap<>();
+        Matcher a = KANA.matcher(input);
+        while (a.find()) counts.merge(a.group(), 1, Integer::sum);
+        Matcher b = KANA.matcher(output);
+        while (b.find()) {
+            int remaining = counts.getOrDefault(b.group(), 0);
+            if (remaining == 0) throw new IOException("คำแปลมีอักษรญี่ปุ่นที่ไม่มีในต้นฉบับ กรุณาลองแปลใหม่");
+            counts.put(b.group(), remaining - 1);
+        }
+    }
+
     static String restaurantMenu(String from, String source) {
         if (!"th".equals(from)) return null;
         // Match the whole affirmative + question, not fragments inside negations or reports.
         String key = source.replaceAll("[\\s\\p{Z}\\u200B\\u200C\\u200D,，.。]", "");
+        Matcher shortMenu = MENU_ONLY.matcher(key);
+        if (shortMenu.matches()) {
+            String venue = shortMenu.group(2);
+            String place = venue == null ? "" : venue.contains("ร้านคุณ") ? "你们店"
+                    : venue.equals("ที่นี่") ? "这里" : "这家店";
+            String term = shortMenu.group(3).equals("วีแกน") ? "纯素" : "素食";
+            boolean justFood = key.matches(".*มีอาหาร(?:เจ|มังสวิรัติ|วีแกน).*");
+            return (shortMenu.group(1) == null ? "" : "请问") + place + "有"
+                    + term + (justFood ? "" : "菜单") + "吗？";
+        }
         Matcher m = MENU_REQUEST.matcher(key);
         if (!m.matches()) return null;
         String diet = m.group(3), menu = m.group(4);
@@ -138,8 +169,8 @@ final class TranslationGuard {
         // Context-sensitive glossary guidance, never a substring substitution.
         if(thai) {
             if(input.text.contains("ห้องน้ำ"))prompt.append("ห้องน้ำสาธารณะ = 公共洗手间; ห้องอาบน้ำ = 浴室.\n");
-            if(input.text.matches("(?s).*(?:วีแกน|มังสวิรัติ|อาหารเจ|กินเจ|ห้าฉุน|ไข่|นม).*"))
-                prompt.append("References: วีแกน → 纯素; มังสวิรัติ → 素食; อาหารเจ → 素食; ผักฉุนห้าชนิด → 五辛; someone who eats eggs and dairy without meat → 蛋奶素. Keep who can and cannot eat each ingredient and keep statements distinct from questions.\n");
+            if(input.text.matches("(?s).*(?:วีแกน|มังสวิรัติ|อาหารเจ|เมนูเจ|กินเจ|ทานเจ|ห้าฉุน|ไข่|นม).*"))
+                prompt.append("References: วีแกน → 纯素; มังสวิรัติ → 素食; อาหารเจ → 素食; เมนูเจ → 素食菜单; กินเจ → 食素; ผักฉุนห้าชนิด → 五辛; someone who eats eggs and dairy without meat → 蛋奶素. Keep who can and cannot eat each ingredient and keep statements distinct from questions.\n");
         } else if(input.text.matches("(?s).*(?:五辛|纯素|蛋奶素|斋食|不含|过敏).*")) {
             prompt.append("Reference: 五辛 → ผักฉุนทั้งห้าชนิด; 蛋奶素 → มังสวิรัติแบบกินไข่และนม; 纯素 → วีแกน; 斋食 → อาหารเจ; 保留否定和过敏信息。\n");
         }
@@ -163,6 +194,11 @@ final class TranslationGuard {
         out=resolveExplicitPublicToilet(from, input.text, restored.toString());
         Pattern target=Pattern.compile("th".equals(from)?"\\p{IsHan}":"[\\u0E01-\\u0E5B]");
         if(out.isEmpty()||(!target.matcher(out).find() && input.text.matches("(?s).*\\p{L}.*")))throw new IOException("ตรวจภาษาในคำแปลไม่ได้ ลองแบ่งข้อความแล้วแปลใหม่");
+        verifyNoAddedKana(input.text, out);
+        if ("th".equals(from) && TH_DIET_TERM.matcher(input.text).find() && !out.matches("(?s).*[素斋齋].*"))
+            throw new IOException("คำแปลตกคำเกี่ยวกับอาหารเจหรือมังสวิรัติ กรุณาลองแปลใหม่");
+        if ("th".equals(from) && TH_VEGAN.matcher(input.text).find() && !out.matches("(?s).*(?:纯素|純素|全素|[Vv]egan).*"))
+            throw new IOException("คำแปลตกคำว่าวีแกน กรุณาลองแปลใหม่");
         if(out.contains("\ufffd")||out.contains("<｜hy_"))throw new IOException("คำแปลไม่สมบูรณ์ กรุณาลองอีกครั้ง");
         return out;
     }

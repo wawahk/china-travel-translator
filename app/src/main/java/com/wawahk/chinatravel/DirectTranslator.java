@@ -25,13 +25,25 @@ final class DirectTranslator implements AutoCloseable {
             // Keep natural language and validate currency outside the model.
             TranslationGuard.Protected natural = new TranslationGuard.Protected(
                     prepared, java.util.Collections.emptyList());
-            String out = TranslationGuard.finish(source, natural,
-                    generate("Translate the following text into " + ("zh".equals(source) ? "Thai" : "Simplified Chinese")
-                            + ". Only output the translation. Do not add details.\n\n" + prepared));
+            String out = guardedGenerate(source, natural,
+                    "th".equals(source) && prepared.matches("(?s).*(?:อาหารเจ|เมนูเจ|กินเจ|ทานเจ|วีแกน|มังสวิรัติ).*")
+                        ? TranslationGuard.instruction(source, natural)
+                        : "Translate the following text into " + ("zh".equals(source) ? "Thai" : "Simplified Chinese")
+                            + ". Only output the translation. Do not add details.\n\n" + prepared);
             return TranslationGuard.verifyNaturalAmounts(source, input, out);
         }
-        return TranslationGuard.finish(source, input,
-                generate(TranslationGuard.instruction(source, input)));
+        return guardedGenerate(source, input, TranslationGuard.instruction(source, input));
+    }
+    private String guardedGenerate(String source, TranslationGuard.Protected input, String prompt) throws IOException {
+        String output = generate(prompt);
+        try {
+            return TranslationGuard.finish(source, input, output);
+        } catch (IOException rejected) {
+            String retry = "th".equals(source)
+                    ? "仅用简体中文输出译文，不要使用日语。保留原文中的菜单类别、饮食词和否定，不补充解释。\n"
+                    : "แปลเป็นภาษาไทยเท่านั้น ห้ามเพิ่มภาษาญี่ปุ่นหรือคำอธิบายที่ไม่มีในต้นฉบับ\n";
+            return TranslationGuard.finish(source, input, generate(retry + prompt));
+        }
     }
     private String generate(String instruction) throws IOException {
         byte[] out = nativeTranslate(handle, instruction.getBytes(StandardCharsets.UTF_8));

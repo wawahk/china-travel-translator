@@ -17,6 +17,19 @@ final class TranslationGuardCheck {
         for (String wrong : new String[]{"ตั๋วนี้ราคา 150 บาท", "ตั๋วนี้ราคา 15 หยวน", "ตั๋วนี้จะลดราคาพรุ่งนี้"})
             try { TranslationGuard.verifyNaturalAmounts("zh", price, wrong); throw new AssertionError(wrong); }
             catch (java.io.IOException expected) { }
+        menu("มีเมนูเจไหม", "有素食菜单吗？");
+        menu("ที่นี่มีเมนูเจหรือเปล่าคะ", "这里有素食菜单吗？");
+        menu("ร้านคุณมีเมนูวีแกนไหมครับ", "你们店有纯素菜单吗？");
+        verifyReferences("ฉันกินเจแต่ไม่กินถั่ว", "我食素，但不吃豆类。", "我食素，但不吃豆类。");
+        for (String wrong : new String[]{"有菜单吗？", "素食メニューがありますか？", "有素食ﾒﾆｭｰ吗？"}) {
+            try { TranslationGuard.finish("th", TranslationGuard.protect("th","มีเมนูเจให้เลือกไหม"), wrong); throw new AssertionError("accepted "+wrong); }
+            catch (java.io.IOException expected) { }
+        }
+        verifyReferences("ร้าน ありがとう อยู่ที่ไหน", "ありがとう店在哪里？", "ありがとう店在哪里？");
+        try {
+            TranslationGuard.finish("zh", TranslationGuard.protect("zh","这里有洗手间吗？"), "ที่นี่มีห้องน้ำไหม あります");
+            throw new AssertionError("accepted Japanese added to Thai output");
+        } catch (java.io.IOException expected) { }
         menu("ฉันกินเจในร้านนี้มีเมนูเจไหม", "我食素，这家店有素食菜单吗？");
         menu("ฉันกินเจในร้านมีเมนูเจบ้างไหม", "我食素，这家店有素食菜单吗？");
         menu("พวกเราทานวีแกนค่ะ ร้านคุณมีอาหารวีแกนให้เลือกไหมคะ", "我们吃纯素，你们店有纯素菜吗？");
