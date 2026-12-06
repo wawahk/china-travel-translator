@@ -3,13 +3,13 @@ set -euo pipefail
 id=com.wawahk.chinatravel.v121
 dir=no_backup/direct-th-zh
 trap 'adb logcat -d -s ChinaTravelTiming ChinaTravelBench AndroidRuntime || true' EXIT
-file=hymt2-dc5f44fcf1fa.gguf
+file=hymt3-bae6e5911036.gguf
 adb shell 'getprop ro.product.cpu.abi; getconf _NPROCESSORS_ONLN; grep -m1 "^flags" /proc/cpuinfo' || true
 adb install qa/app.apk
 adb install qa/test.apk
 adb shell run-as "$id" mkdir -p "$dir"
 adb shell -T "run-as $id sh -c 'cat > $dir/$file'" < /tmp/verified.gguf
-adb shell run-as "$id" wc -c "$dir/$file" | grep -F '1133080448 '
+adb shell run-as "$id" wc -c "$dir/$file" | grep -F '1348432160 '
 adb shell svc wifi disable
 adb shell svc data disable
 adb shell am instrument -w -r -e class com.wawahk.chinatravel.DirectRouteTest "$id.test/androidx.test.runner.AndroidJUnitRunner" | tee release/android-offline-inference.txt
