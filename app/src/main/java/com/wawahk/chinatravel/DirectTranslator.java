@@ -60,7 +60,8 @@ final class DirectTranslator implements AutoCloseable {
         // Thai ambiguity. Don't keep that word unless the original mentioned it.
         if (source.contains("อาการ")) return target;
         String food="(牛奶|奶制品|乳制品|鸡蛋|花生|坚果|腰果|芝麻|虾|螃蟹|海鲜|面粉|小麦|麸质|鱼)";
-        return target.replaceAll("(?:没有|无)对?"+food+"过敏(?:的)?症状","不对$1过敏")
+        return target.replaceAll("对"+food+"(?:没有|无|未出现)过敏(?:的)?症状","不对$1过敏")
+                     .replaceAll("(?:没有|无)对?"+food+"过敏(?:的)?症状","不对$1过敏")
                      .replaceAll("(?<!没)有对?"+food+"过敏(?:的)?症状","对$1过敏");
     }
     private static String glossary(String src,String lang){
