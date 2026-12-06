@@ -14,9 +14,6 @@ final class DirectTranslator implements AutoCloseable {
         if (!"th".equals(source) && !"zh".equals(source)) throw new IOException("Unsupported source language");
         if (text == null || text.trim().isEmpty()) return "";
         if (text.codePointCount(0, text.length()) > 1300) throw new IOException("ข้อความยาวเกินไป ให้แบ่งเป็นช่วงสั้น ๆ แล้วลองใหม่");
-        String scoped = TranslationGuard.restaurantMenu(source, text);
-        if (scoped == null) scoped = TranslationGuard.dietaryStatement(source, text);
-        if (scoped != null) return scoped;
         if (!model.isFile()) throw new IOException("ยังไม่มีชุดแปลไทย–จีน ดาวน์โหลด 1.35 GB ในหน้าตั้งค่าก่อน");
         ensureLibrary();
         final String path=model.getAbsolutePath();
@@ -101,10 +98,10 @@ final class DirectTranslator implements AutoCloseable {
         String target=toChinese?"简体中文":"泰语";
         String clean=TranslationGuard.normalizedDietInput(source,TranslationGuard.neutralizeControlSyntax(text));
         String terms=glossary(clean,target);
-        String instruction="保留动作的执行人、否定、方向、数量和币种；不增删或解释。术语只用于原文出现的词："+terms+"。\n"
+        String instruction="完整翻译原文的每个分句，保留执行人、肯定和否定、问题、数量和币种；不合并或省略并列项目，不增添事实、解释或限制。术语只用于原文出现的词："+terms+"。\n"
             +"将以下文本翻译为"+target+"，只输出译文，不要解释：\n\n"+(toChinese?clarify(clean):clean);
         String result=generate(instruction).trim();
-        if(toChinese){if(diet(clean))result=result.replace("吃素","食素");result=restoreAllergyMeaning(clean,result);}
+        if(toChinese){if(diet(clean))result=result.replaceAll("吃素食|吃素|吃斋饭|吃斋","食素");result=restoreAllergyMeaning(clean,result);}
         else result=preserveFare(clean,result);
         TranslationGuard.Protected input=new TranslationGuard.Protected(clean,java.util.Collections.emptyList());
         try {
@@ -113,7 +110,7 @@ final class DirectTranslator implements AutoCloseable {
             String strict=toChinese ? "严格按原文逐句翻译。不要补充假设、限制或转折词。术语吃斋只用食素；没有说纯素就不要用纯素。\n"
                     : "แปลเฉพาะต้นฉบับทีละส่วน ห้ามเพิ่มเงื่อนไขหรือคำเชื่อมที่ไม่ได้ระบุ\n";
             String retry=generate(strict+instruction).trim();
-            if(toChinese){if(diet(clean))retry=retry.replace("吃素","食素");retry=restoreAllergyMeaning(clean,retry);}
+            if(toChinese){if(diet(clean))retry=retry.replaceAll("吃素食|吃素|吃斋饭|吃斋","食素");retry=restoreAllergyMeaning(clean,retry);}
             else retry=preserveFare(clean,retry);
             return TranslationGuard.finish(source,input,retry);
         }
