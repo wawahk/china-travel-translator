@@ -31,6 +31,15 @@ final class TranslationGuardCheck {
         verifyReferences("ห้องอาบน้ำอยู่ทางซ้ายหรือขวา", "浴室在左边还是右边？", "浴室在左边还是右边？");
         verifyReferences("ห้องน้ำสาธารณะกับห้องอาบน้ำอยู่ที่ไหน", "公共洗手间和浴室在哪里？", "公共洗手间和浴室在哪里？");
         verifyReferences("สุขาสาธารณะอยู่ทางไหน", "公共厕所怎么走？", "公共厕所怎么走？");
+        verifyReferences("อันนี้ราคาเท่าไหร่", "这个价格是多少?", "这个多少钱？");
+        verifyReferences("ราคาเท่าไหร่", "价格是多少", "多少钱？");
+        verifyReferences("อันนี้ราคา 5 หยวน", "这个价格是5人民币元。", "这个5元。");
+        verifyReferences("ไม่ใช่ราคา 5 หยวน แต่เป็น 5 ดอลลาร์ฮ่องกง", "不是人民币5元，是5港元。", "不是5元人民币，是5港元。");
+        verifyReferences("ห้องน้ำไปทางไหน", "洗手间往哪走", "洗手间怎么走？");
+        verifyReferences("ขอถามหน่อยค่ะ ห้องน้ำไปทางไหน", "请问，公共卫生间往哪儿走？", "请问，公共卫生间怎么走？");
+        verifyReferences("ห้องน้ำในโรงแรมปิดหรือยัง", "酒店的洗手间关了吗？", "酒店的洗手间关了吗？");
+        verifyReferences("ที่นี่เคยราคาเท่าไหร่ ตอนนี้ราคาเท่าไหร่", "以前的价格是多少？现在的价格是多少？", "以前的价格是多少？现在的价格是多少？");
+        verifyReferences("ฉันกินเจแบบกินนมกับไข่ได้แต่ไม่กินผักฉุน 5 อย่าง", "我食素，可以喝牛奶和鸡蛋，但不吃五辛。", "我食素，可以喝牛奶、吃鸡蛋，但不吃五辛。");
         System.out.println("Diet fidelity, protected currency and context-specific public restroom PASS");
     }
     private static void reject(String in,String out)throws Exception{
