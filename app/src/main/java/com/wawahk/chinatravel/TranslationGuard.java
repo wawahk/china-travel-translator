@@ -150,8 +150,9 @@ final class TranslationGuard {
         // Context-sensitive glossary guidance, never a substring substitution.
         if(thai) {
             if(input.text.contains("ห้องน้ำ"))prompt.append("ห้องน้ำสาธารณะ = 公共洗手间; ห้องอาบน้ำ = 浴室.\n");
-            if(input.text.matches("(?s).*(?:วีแกน|มังสวิรัติ|อาหารเจ|เมนูเจ|กินเจ|ทานเจ|ห้าฉุน|ไข่|นม).*"))
-                prompt.append("References: วีแกน → 纯素; มังสวิรัติ → 素食; อาหารเจ → 素食; เมนูเจ → 素食菜单; กินเจ → 食素; ผักฉุนห้าชนิด → 五辛; someone who eats eggs and dairy without meat → 蛋奶素. Keep who can and cannot eat each ingredient and keep statements distinct from questions.\n");
+            if(JAY.matcher(input.text).find())prompt.append("For an explicit eating-เจ expression use 食素, keeping its subject and whether it is negated.\n");
+            if(FIVE_SOURCE.matcher(input.text).find())prompt.append("Translate the five pungent plants as 五辛.\n");
+            if(input.text.contains("เมนูเจ"))prompt.append("For เมนูเจ use 素食菜单 only where stated.\n");
         } else if(input.text.matches("(?s).*(?:五辛|纯素|蛋奶素|斋食|不含|过敏).*")) {
             prompt.append("Reference: 五辛 → ผักฉุนทั้งห้าชนิด; 蛋奶素 → มังสวิรัติแบบกินไข่และนม; 纯素 → วีแกน; 斋食 → อาหารเจ; 保留否定和过敏信息。\n");
         }
