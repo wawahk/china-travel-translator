@@ -2,6 +2,7 @@
 set -euo pipefail
 id=com.wawahk.chinatravel.v121
 dir=no_backup/direct-th-zh
+trap 'adb logcat -d -s ChinaTravelTiming AndroidRuntime || true' EXIT
 file=hymt2-dc5f44fcf1fa.gguf
 adb install qa/app.apk
 adb install qa/test.apk

@@ -1,6 +1,8 @@
 #include <jni.h>
 #include <llama.h>
 #include <algorithm>
+#include <chrono>
+#include <android/log.h>
 #include <cstdint>
 #include <memory>
 #include <mutex>
@@ -33,6 +35,9 @@ struct Engine {
     std::string translate(const std::string &instruction) {
         // Hy-MT2's official chat_template.jinja: one user turn, no system turn.
         const std::string prompt = u8"<｜hy_begin▁of▁sentence｜><｜hy_User｜>" + instruction + u8"<｜hy_Assistant｜>";
+        using Clock = std::chrono::steady_clock;
+        const auto started = Clock::now();
+        const auto elapsed = [&] { return std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - started).count(); };
         const auto *vocab = llama_model_get_vocab(model.get());
         int count = llama_tokenize(vocab, prompt.data(), prompt.size(), nullptr, 0, false, true);
         if (count >= 0 || -int64_t(count) + kMaxOutput >= kContext)
@@ -45,13 +50,21 @@ struct Engine {
             auto batch = llama_batch_get_one(tokens.data() + off, std::min(512, count - off));
             if (llama_decode(ctx.get(), batch) != 0) throw std::runtime_error("Cannot encode input");
         }
+        __android_log_print(ANDROID_LOG_INFO, "ChinaTravelTiming", "encoded tokens=%d ms=%lld", count, (long long)elapsed());
         std::unique_ptr<llama_sampler, decltype(&llama_sampler_free)> sampler(
             llama_sampler_init_greedy(), llama_sampler_free);
         if (!sampler) throw std::runtime_error("Cannot initialize decoder");
         std::string translation;
         for (int i = 0; i < kMaxOutput; ++i) {
             llama_token next = llama_sampler_sample(sampler.get(), ctx.get(), -1);
-            if (llama_vocab_is_eog(vocab, next)) return translation;
+            if (llama_vocab_is_eog(vocab, next)) {
+                __android_log_print(ANDROID_LOG_INFO, "ChinaTravelTiming", "finished tokens=%d ms=%lld", i, (long long)elapsed());
+                return translation;
+            }
+            if (elapsed() > 95000) {
+                __android_log_print(ANDROID_LOG_WARN, "ChinaTravelTiming", "deadline tokens=%d ms=%lld", i, (long long)elapsed());
+                throw std::runtime_error("ระบบแปลใช้เวลานานเกินไป กรุณาลองแบ่งข้อความ");
+            }
             char small[512];
             int size = llama_token_to_piece(vocab, next, small, sizeof(small), 0, false);
             if (size < 0) {

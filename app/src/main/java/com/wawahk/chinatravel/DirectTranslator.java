@@ -21,12 +21,12 @@ final class DirectTranslator implements AutoCloseable {
         String prepared = TranslationGuard.neutralizeControlSyntax(text);
         TranslationGuard.Protected input = TranslationGuard.protect(source, prepared);
         if (!input.markers.isEmpty()) {
-            // Keep natural language and amount in the prompt; opaque labels made
-            // decoding this path exceed the interactive deadline.
+            // Keep natural language and validate currency outside the model.
             TranslationGuard.Protected natural = new TranslationGuard.Protected(
                     prepared, java.util.Collections.emptyList());
             String out = TranslationGuard.finish(source, natural,
-                    generate(TranslationGuard.instruction(source, natural)));
+                    generate("Translate the following text into " + ("zh".equals(source) ? "Thai" : "Simplified Chinese")
+                            + ". Only output the translation.\n\n" + prepared));
             return TranslationGuard.verifyNaturalAmounts(source, input, out);
         }
         return TranslationGuard.finish(source, input,
