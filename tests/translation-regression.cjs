@@ -49,13 +49,8 @@ function setup(){
  App:{translate:(...a)=>calls.push(a),hideKeyboard(){}},calls};
  c.window.App=c.App;vm.createContext(c);vm.runInContext(runtime,c);return c;
 }
-test('Thai and Mandarin exact phrases retain statement, question, negation and restrictions',()=>{
- const c=setup();
- for(const [s,l,want] of valid)assert.equal(c.findOfflinePhrase(s,l),want,s);
- for(const [s,l] of forward)assert.equal(c.findOfflinePhrase(s,l),null,s);
-});
-test('all non-matches are passed whole to the general engine from typed input and speech',()=>{
- for(const [source,lang] of forward){
+test('all sentences including former exact matches are passed whole to the general engine from typed input and speech',()=>{
+ for(const [source,lang] of [...valid,...forward]){
   const c=setup();
   c.document.getElementById('messageInput').value=source;
   c.sendTyped();
@@ -66,16 +61,7 @@ test('all non-matches are passed whole to the general engine from typed input an
   assert.deepEqual(c.calls[1].slice(0,2),[source,lang]);
  }
 });
-test('a matching typed, spoken or OCR phrase cannot turn a Chinese statement into a question',()=>{
- const c=setup();
- c.document.getElementById('messageInput').value=valid[0][0];c.sendTyped();
- assert.equal(c.chatLog.at(-1).result,valid[0][2]);assert.equal(c.calls.length,0);
- c.window.onSpeechResult('这道菜不含五辛。');
- assert.equal(c.chatLog.at(-1).result,'จานนี้ไม่มีผักฉุน 5 อย่าง');
- c.page=2;c.window.onOcrResult('这道菜不含五辛，但含牛奶和鸡蛋。');
- assert.deepEqual(c.calls[0].slice(0,2),['这道菜不含五辛，但含牛奶和鸡蛋。','zh']);
-});
-test('all catalogue phrases have an intentional index; ambiguous matches are not guessed',()=>{
- const c=setup();
- for(const [,zh,th] of c.dict){assert.equal(c.findOfflinePhrase(th,'th'),zh,th);assert.equal(c.findOfflinePhrase(zh,'zh'),th,zh);}
+test('OCR uses the same complete native translation route',()=>{
+ const c=setup();c.page=2;c.window.onOcrResult('菜单上写着不含牛奶和鸡蛋，但含芝麻。');
+ assert.deepEqual(c.calls[0].slice(0,2),['菜单上写着不含牛奶和鸡蛋，但含芝麻。','zh']);
 });
