@@ -18,7 +18,7 @@ struct Engine {
         std::call_once(initialized, [] { llama_backend_init(); });
         auto params = llama_model_default_params();
         params.n_gpu_layers = 0;
-        params.use_mmap = true;
+        params.load_mode = LLAMA_LOAD_MODE_MMAP;
         model.reset(llama_model_load_from_file(path, params));
         if (!model) throw std::runtime_error("The translation model could not be loaded");
         auto options = llama_context_default_params();

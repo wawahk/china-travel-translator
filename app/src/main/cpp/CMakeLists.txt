@@ -2,6 +2,8 @@ cmake_minimum_required(VERSION 3.22.1)
 project(chinatravel_hymt LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+# This signed build uses a debug APK variant; keep local inference optimized.
+add_compile_options(-O2)
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 set(LLAMA_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(LLAMA_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
