@@ -2,6 +2,7 @@
 #include <llama.h>
 #include <algorithm>
 #include <chrono>
+#include <unistd.h>
 #include <android/log.h>
 #include <cstdint>
 #include <memory>
@@ -27,8 +28,11 @@ struct Engine {
         options.n_ctx = kContext;
         options.n_batch = 512;
         options.n_ubatch = 128;
-        options.n_threads = 4;
-        options.n_threads_batch = 4;
+        const auto usable = sysconf(_SC_NPROCESSORS_ONLN);
+        int threads = static_cast<int>(std::clamp(usable, 1L, 4L));
+        options.n_threads = threads;
+        options.n_threads_batch = threads;
+        __android_log_print(ANDROID_LOG_INFO, "ChinaTravelTiming", "workers=%d backend=%s", threads, llama_print_system_info());
         ctx.reset(llama_init_from_model(model.get(), options));
         if (!ctx) throw std::runtime_error("Not enough memory for the translation model");
     }
