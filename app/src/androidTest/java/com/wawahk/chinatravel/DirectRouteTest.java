@@ -47,6 +47,10 @@ public class DirectRouteTest {
             assertTrue(allergy,allergy.contains("花生")&&allergy.contains("牛奶")&&allergy.contains("过敏")&&allergy.contains("不"));
             String fare=send(a,"这趟车的车票要92港元，不是92元人民币。");
             assertTrue(fare,fare.contains("92")&&fare.contains("ฮ่องกง")&&fare.contains("หยวน")&&fare.contains("ไม่ใช่")&&(fare.contains("ค่าโดยสาร")||fare.contains("ตั๋ว")));
+            String peanut=send(a,"เพื่อนแพ้ถั่วลิสง เมนูนี้ใส่ถั่วลิสงหรือเปล่า");
+            assertTrue(peanut,peanut.contains("花生")&&peanut.contains("过敏")&&!peanut.contains("输"));
+            String permission=send(a,"这道菜可以加鸡蛋，但不能加蒜。");
+            assertTrue(permission,permission.contains("ไข่")&&permission.contains("กระเทียม")&&(permission.contains("ไม่")||permission.contains("ห้าม")));
             String restroom=send(a,"ขอโทษนะคะ ห้องน้ำสาธารณะใกล้สถานีรถไฟอยู่ทางซ้ายหรือขวา");
             assertTrue(restroom,restroom.contains("洗手间")||restroom.contains("厕所"));
             assertTrue(restroom,restroom.contains("左")&&restroom.contains("右"));
