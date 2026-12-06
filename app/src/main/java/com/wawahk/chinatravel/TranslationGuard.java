@@ -29,10 +29,10 @@ final class TranslationGuard {
         if (!m.matches()) return null;
         String diet = m.group(3), menu = m.group(4);
         String subject = "พวกเรา".equals(m.group(2)) || "เรา".equals(m.group(2)) ? "我们" : "我";
-        String first = diet.equals("เจ") ? subject + "吃斋"
+        String first = diet.equals("เจ") ? subject + "食素"
                 : diet.equals("วีแกน") ? subject + "吃纯素" : subject + "吃素食";
         String second = menu.equals("เจ")
-                ? "斋菜"
+                ? "素食菜单"
                 : menu.equals("วีแกน") ? "纯素菜" : "素食菜";
         String venue = key.contains("ร้านคุณ") ? "你们店" : (key.contains("ร้าน") ? "这家店" : (key.contains("ที่นี่")?"这里":""));
         String greeting = m.group(1)!=null ? "你好，" : "";
@@ -139,7 +139,7 @@ final class TranslationGuard {
         if(thai) {
             if(input.text.contains("ห้องน้ำ"))prompt.append("ห้องน้ำสาธารณะ = 公共洗手间; ห้องอาบน้ำ = 浴室.\n");
             if(input.text.matches("(?s).*(?:วีแกน|มังสวิรัติ|อาหารเจ|กินเจ|ห้าฉุน|ไข่|นม).*"))
-                prompt.append("References: วีแกน → 纯素; มังสวิรัติ → 素食; อาหารเจ → 斋食; ผักฉุนห้าชนิด → 五辛; someone who eats eggs and dairy without meat → 蛋奶素. Keep who can and cannot eat each ingredient and keep statements distinct from questions.\n");
+                prompt.append("References: วีแกน → 纯素; มังสวิรัติ → 素食; อาหารเจ → 素食; ผักฉุนห้าชนิด → 五辛; someone who eats eggs and dairy without meat → 蛋奶素. Keep who can and cannot eat each ingredient and keep statements distinct from questions.\n");
         } else if(input.text.matches("(?s).*(?:五辛|纯素|蛋奶素|斋食|不含|过敏).*")) {
             prompt.append("Reference: 五辛 → ผักฉุนทั้งห้าชนิด; 蛋奶素 → มังสวิรัติแบบกินไข่และนม; 纯素 → วีแกน; 斋食 → อาหารเจ; 保留否定和过敏信息。\n");
         }
