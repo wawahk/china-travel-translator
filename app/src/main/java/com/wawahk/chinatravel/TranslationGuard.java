@@ -7,9 +7,50 @@ import java.util.regex.*;
 final class TranslationGuard {
     private static final Pattern SAFE_DIET = Pattern.compile(
         "^(?:(?:พวกเรา|เรา|ฉัน|ดิฉัน|ผม|หนู|ชั้น)\\s*)?(?:ทาน|กิน|รับประทาน)\\s*(?:วีแกน|มังสวิรัติ|อาหารเจ|เจ)(?:\\s*(?:เป็น|แบบ|สูตร)\\s*(?:วีแกน|มังสวิรัติ|อาหารเจ|เจ)?)?(?:\\s*ที่)?\\s*(?:สามารถ\\s*)?(?:กิน|ทาน|รับประทาน)\\s*(?:ไข่(?:ไก่)?\\s*(?:กับ|และ|และก็)\\s*(?:นม|ผลิตภัณฑ์นม)|(?:นม|ผลิตภัณฑ์นม)\\s*(?:กับ|และ|และก็)\\s*ไข่(?:ไก่)?)\\s*(?:ได้|ด้วย)?\\s*(?:ค่ะ|คะ|ครับ|นะคะ)?[.!。！]?$");
+    // Apply the small grammar only when it can account for the entire utterance.
+    // ผัดฉุน is an ASR spelling variant only in the explicit five-plant phrase.
+
+    private static final String FIVE_PUNGENT = "(?:(?:ผัก|ผัด)\\s*ฉุน\\s*(?:ทั้ง\\s*)?(?:5|๕|ห้า)\\s*(?:อย่าง|ชนิด|ประเภท)|(?:ผัก\\s*)?ห้าฉุน)";
+    private static final Pattern FIVE_SOURCE = Pattern.compile(FIVE_PUNGENT);
+    private static final Pattern STRICT_TARGET = Pattern.compile("纯素|純素|全素|严格素食|严格的素食");
+    private static final Pattern JAY = Pattern.compile("(?:กิน|ทาน|รับประทาน)(?:\\s*อาหาร)?\\s*เจ(?!อ)");
+    private static final Pattern DIET_ONLY = Pattern.compile(
+        "^(พวกเรา|เรา|ฉัน|ดิฉัน|ผม|หนู|ชั้น)?\\s*(?:กิน|ทาน|รับประทาน)\\s*(?:อาหาร\\s*)?(เจ|มังสวิรัติ|วีแกน)"
+        + "(?:\\s*[,，;；]?\\s*(แต่|แล้วก็|และ|ก็)?\\s*ไม่\\s*(?:กิน|ทาน|รับประทาน)\\s*("+FIVE_PUNGENT+"))?"
+        + "\\s*(?:ค่ะ|คะ|ครับ|นะคะ|นะครับ)?\\s*[.!。！]?$");
+
+    private static String dietClauses(String raw) {
+        Matcher m=DIET_ONLY.matcher(raw);
+        if(!m.matches()) return null;
+        String person=m.group(1);
+        String subject=person==null?"":("เรา".equals(person)||"พวกเรา".equals(person)?"我们":"我");
+        String diet="เจ".equals(m.group(2))?"食素":("วีแกน".equals(m.group(2))?"吃纯素":"吃素食");
+        if(m.group(4)==null) return subject+diet+"。";
+        String connector=m.group(3);
+        String join="แต่".equals(connector)?"但":(connector==null?"":"也");
+        return subject+diet+"，"+join+"不吃五辛。";
+    }
+
+    static String normalizedDietInput(String source, String text) {
+        return "th".equals(source) ? FIVE_SOURCE.matcher(text).replaceAll("ผักฉุน 5 อย่าง") : text;
+    }
+
+    private static void verifyDietFidelity(String from,String in,String out) throws IOException {
+        if(!"th".equals(from)||!JAY.matcher(in).find()||in.contains("วีแกน"))return;
+        if(STRICT_TARGET.matcher(out).find()||
+            (!FIVE_SOURCE.matcher(in).find() && !in.contains("ฉุน") && out.contains("五辛"))||
+            (!in.matches("(?s).*(?:แต่|ทว่า|อย่างไรก็ตาม|ถึงอย่างนั้น|แม้|ทั้งที่|กลับ).*") &&
+              out.matches("(?s).*(?:但(?:是)?|不过|然而|可是).*"))||
+            (!in.matches("(?s).*(?:เท่านั้น|กินแต่|กินแค่|กินเฉพาะ|ทานแต่|ทานแค่|ทานเฉพาะ|เพียง|อย่างเดียว).*") &&
+              out.matches("(?s).*(?:只吃|仅吃|只能吃|只食用).*")))
+            throw new IOException("คำแปลเปลี่ยนความหมายหรือเติมข้อจำกัดเรื่องอาหาร กรุณาลองอีกครั้ง");
+    }
+
     static String dietaryStatement(String direction, String s) {
         if (!"th".equals(direction)) return null;
         final String raw = s.trim();
+        String composed=dietClauses(raw);
+        if(composed!=null)return composed;
         if (!SAFE_DIET.matcher(raw).matches()) return null;
         final String subject = raw.startsWith("เรา") || raw.startsWith("พวกเรา") ? "我们" : "我";
         return subject + "吃蛋奶素，可以吃鸡蛋和奶制品。";
@@ -195,6 +236,7 @@ final class TranslationGuard {
         Pattern target=Pattern.compile("th".equals(from)?"\\p{IsHan}":"[\\u0E01-\\u0E5B]");
         if(out.isEmpty()||(!target.matcher(out).find() && input.text.matches("(?s).*\\p{L}.*")))throw new IOException("ตรวจภาษาในคำแปลไม่ได้ ลองแบ่งข้อความแล้วแปลใหม่");
         verifyNoAddedKana(input.text, out);
+        verifyDietFidelity(from,input.text,out);
         if ("th".equals(from) && TH_DIET_TERM.matcher(input.text).find() && !out.matches("(?s).*[素斋齋].*"))
             throw new IOException("คำแปลตกคำเกี่ยวกับอาหารเจหรือมังสวิรัติ กรุณาลองแปลใหม่");
         if ("th".equals(from) && TH_VEGAN.matcher(input.text).find() && !out.matches("(?s).*(?:纯素|純素|全素|[Vv]egan).*"))
