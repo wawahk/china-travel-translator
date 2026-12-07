@@ -7,6 +7,13 @@ file=hymt3-bae6e5911036.gguf
 adb shell 'getprop ro.product.cpu.abi; getconf _NPROCESSORS_ONLN; grep -m1 "^flags" /proc/cpuinfo' || true
 adb install qa/app.apk
 adb install qa/test.apk
+adb shell svc wifi disable
+adb shell svc data disable
+adb shell am instrument -w -r -e class com.wawahk.chinatravel.FastConversationTest "$id.test/androidx.test.runner.AndroidJUnitRunner" | tee release/fast-conversation-instrumentation.txt
+grep -Fx 'OK (1 test)' release/fast-conversation-instrumentation.txt
+! grep -E 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' release/fast-conversation-instrumentation.txt
+adb logcat -d -s ChinaTravelQA:I | tee release/fast-conversation.txt
+grep -F 'CHINA_TRAVEL_FAST_CONVERSATION=PASS' release/fast-conversation.txt
 adb shell run-as "$id" mkdir -p "$dir"
 adb shell -T "run-as $id sh -c 'cat > $dir/$file'" < /tmp/verified.gguf
 adb shell run-as "$id" wc -c "$dir/$file" | grep -F '1348432160 '
@@ -26,3 +33,6 @@ grep -Fx 'OK (1 test)' release/android-speech-flow.txt
 ! grep -E 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' release/android-speech-flow.txt
 adb logcat -d -s ChinaTravelQA:I | tee release/speech-flow-log.txt
 grep -F 'CHINA_TRAVEL_MANUAL_AND_AUTO_SPEECH_TRANSLATE=PASS' release/speech-flow-log.txt
+
+adb logcat -d -s ChinaTravelTiming:I | tee release/offline-model-timing.txt
+grep -E 'reused=[1-9][0-9]+' release/offline-model-timing.txt

@@ -87,6 +87,7 @@ public class MainActivity extends Activity {
    if(clipboard!=null)clipboard.setPrimaryClip(android.content.ClipData.newPlainText("China Travel",s));
   });}
   @JavascriptInterface public void speak(String s){runOnUiThread(()->{if(tts!=null)tts.speak(s,TextToSpeech.QUEUE_FLUSH,null,"cn");});}
+  @JavascriptInterface public void prepareConversation(){runOnUiThread(()->warmSpeechPack());}
   @JavascriptInterface public void finishSpeech(){runOnUiThread(()->finishSpeechCapture(true));}
   @JavascriptInterface public void listen(String lang){
    runOnUiThread(()->{

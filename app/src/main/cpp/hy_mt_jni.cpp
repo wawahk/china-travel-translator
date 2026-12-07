@@ -17,6 +17,7 @@ std::once_flag initialized;
 struct Engine {
     std::unique_ptr<llama_model, decltype(&llama_model_free)> model{nullptr, llama_model_free};
     std::unique_ptr<llama_context, decltype(&llama_free)> ctx{nullptr, llama_free};
+    std::vector<llama_token> previousPrompt;
     explicit Engine(const char *path) {
         std::call_once(initialized, [] { llama_backend_init(); });
         auto params = llama_model_default_params();
@@ -49,12 +50,22 @@ struct Engine {
         std::vector<llama_token> tokens(-count);
         count = llama_tokenize(vocab, prompt.data(), prompt.size(), tokens.data(), tokens.size(), false, true);
         if (count != static_cast<int>(tokens.size())) throw std::runtime_error("Cannot tokenize input");
-        llama_memory_clear(llama_get_memory(ctx.get()), false);
-        for (int off = 0; off < count; off += 512) {
+        auto memory = llama_get_memory(ctx.get());
+        // Keep only the exact shared token prefix; erase the old request and generated tail.
+        // Re-decode at least the final prompt token so the new request has its own fresh logits.
+        const int maxPrefix = std::min(count - 1, static_cast<int>(previousPrompt.size()));
+        int prefix = 0;
+        while (prefix < maxPrefix && previousPrompt[prefix] == tokens[prefix]) ++prefix;
+        previousPrompt.clear();
+        if (prefix == 0 || !llama_memory_seq_rm(memory, 0, prefix, -1)) {
+            llama_memory_clear(memory, false);
+            prefix = 0;
+        }
+        for (int off = prefix; off < count; off += 512) {
             auto batch = llama_batch_get_one(tokens.data() + off, std::min(512, count - off));
             if (llama_decode(ctx.get(), batch) != 0) throw std::runtime_error("Cannot encode input");
         }
-        __android_log_print(ANDROID_LOG_INFO, "ChinaTravelTiming", "encoded tokens=%d ms=%lld", count, (long long)elapsed());
+        __android_log_print(ANDROID_LOG_INFO, "ChinaTravelTiming", "encoded tokens=%d reused=%d ms=%lld", count, prefix, (long long)elapsed());
         std::unique_ptr<llama_sampler, decltype(&llama_sampler_free)> sampler(
             llama_sampler_init_greedy(), llama_sampler_free);
         if (!sampler) throw std::runtime_error("Cannot initialize decoder");
@@ -63,6 +74,7 @@ struct Engine {
             llama_token next = llama_sampler_sample(sampler.get(), ctx.get(), -1);
             if (llama_vocab_is_eog(vocab, next)) {
                 __android_log_print(ANDROID_LOG_INFO, "ChinaTravelTiming", "finished tokens=%d ms=%lld", i, (long long)elapsed());
+                previousPrompt = std::move(tokens);
                 return translation;
             }
             if (elapsed() > 95000) {

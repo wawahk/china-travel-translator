@@ -31,7 +31,7 @@ function draw(){
  [1,71.5,21,14,'วลีท่องเที่ยว',3],[22,71.5,19,14,'สถานที่ของฉัน',4],[41,71.5,19,14,'ประวัติและรายการโปรด',5],
  [60,71.5,19,14,'ฉุกเฉิน',6],[79,71.5,20,14,'ตั้งค่า',7]].forEach(function(o){hit(o[0],o[1],o[2],o[3],o[4],function(){go(o[5])})});
  }
- if(page===1){setSource(sourceLang);renderChat()}
+ if(page===1){setSource(sourceLang);renderChat();if(window.App&&typeof App.prepareConversation==='function')App.prepareConversation()}
  if(page===2){
    content.innerHTML='<div id="liveSlot"></div><section id="cameraPanel" aria-live="polite"><p id="cameraStatus"></p><div id="cameraResult"></div></section><div id="capturedSlot"><img id="cameraPreview" alt="ภาพที่เลือก"></div>';
    hit(7,57.2,22,10,'เลือกภาพจากอัลบั้ม',chooseImage);
@@ -133,6 +133,12 @@ function sendTyped(){var input=document.getElementById('messageInput'),value=inp
 function sendPreset(text){setSource('th');sendText(text)}
 function normalizePhrase(text){return String(text||'').normalize('NFC').toLowerCase().replace(/[\s\u200B-\u200D\uFEFF\u00A0.,!?;:，。！？、…“”‘’（）()\[\]{}]/g,'')}
 function addHistory(cn,th){translationHistory.unshift({cn:cn,th:th,time:new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})});if(translationHistory.length>200)translationHistory.length=200;try{localStorage.setItem('history',JSON.stringify(translationHistory))}catch(e){translationHistory=translationHistory.slice(0,50);try{localStorage.setItem('history',JSON.stringify(translationHistory))}catch(ignore){}}}function saveToHistory(m,result){var cn=m.source==='th'?result:m.text,th=m.source==='th'?m.text:result;addHistory(cn,th)}
+// Only exact, independently reviewed whole utterances. Unknown or longer text always uses the same offline model.
+var instantConversation={th:new Map([["ห้องน้ำอยู่ที่ไหน","洗手间在哪里？"],["ห้องน้ำอยู่ที่ไหนคะ","请问，洗手间在哪里？"],["ห้องน้ำอยู่ที่ไหนครับ","请问，洗手间在哪里？"],["ขอถามหน่อยค่ะ ห้องน้ำอยู่ที่ไหน","请问，洗手间在哪里？"],["ห้องน้ำไปทางไหน","洗手间怎么走？"],["ห้องน้ำไปทางไหนคะ","请问，洗手间怎么走？"],["สุขาอยู่ที่ไหน","厕所在哪里？"],["สุขาไปทางไหน","厕所怎么走？"],["อันนี้ราคาเท่าไหร่","这个多少钱？"],["อันนี้ราคาเท่าไหร่คะ","请问，这个多少钱？"],["อันนี้ราคาเท่าไร","这个多少钱？"],["ขอบคุณ","谢谢。"],["ขอบคุณค่ะ","谢谢。"],["ขอบคุณครับ","谢谢。"],["ฉันกินเจ","我食素。"],["ฉันกินเจค่ะ","我食素。"],["ร้านนี้มีเมนูเจไหม","这家店有素食菜单吗？"],["ร้านนี้มีเมนูเจไหมคะ","请问，这家店有素食菜单吗？"],["ฉันไม่กินผักฉุน 5 อย่าง","我不吃五辛。"],["ฉันไม่กินผักฉุนห้าอย่าง","我不吃五辛。"],["กรุณาอย่าใส่กระเทียม","请不要放蒜。"],["ไม่ใส่กระเทียม","不要放蒜。"],["รับบัตรเครดิตไหม","可以刷信用卡吗？"],["รับบัตรเครดิตไหมคะ","请问，可以刷信用卡吗？"],["คิดเงินด้วยค่ะ","请结账。"],["ช่วยเรียกแท็กซี่ให้หน่อยค่ะ","请帮我叫一辆出租车。"],["สถานีรถไฟใต้ดินอยู่ที่ไหนคะ","请问，地铁站在哪里？"],["ขอโทษค่ะ","对不起。"],["สวัสดีค่ะ","你好。"]]),zh:new Map([["洗手间在哪里","ห้องน้ำอยู่ที่ไหน"],["洗手间在哪儿","ห้องน้ำอยู่ที่ไหน"],["洗手间怎么走","ห้องน้ำไปทางไหน"],["请问，洗手间怎么走","ขอถามหน่อยค่ะ ห้องน้ำไปทางไหน"],["厕所在哪里","สุขาอยู่ที่ไหน"],["厕所怎么走","สุขาไปทางไหน"],["这个多少钱","อันนี้ราคาเท่าไหร่"],["我食素","ฉันกินเจ"],["这家店有素食菜单吗","ร้านนี้มีเมนูเจไหม"],["请不要放蒜","กรุณาอย่าใส่กระเทียม"],["可以刷信用卡吗","รับบัตรเครดิตไหม"],["请结账","กรุณาคิดเงิน"],["你好","สวัสดี"],["谢谢","ขอบคุณ"]])};
+function instantConversationResult(direction,text){
+ var key=text.normalize('NFC').trim().replace(/\s+/g,' ').replace(/[?？。.]$/,'').trim();
+ return instantConversation[direction].get(key)||'';
+}
 function sendText(text,speechLanguage){
  var textValue=String(text||'').trim();if(!textValue)return;
  var hasThai=/[\u0E01-\u0E5B]/.test(textValue), hasChinese=/[\u3400-\u9FFF\uF900-\uFAFF]/.test(textValue);
@@ -142,6 +148,8 @@ function sendText(text,speechLanguage){
  var requestId='chat-'+Date.now()+'-'+Math.random().toString(36).slice(2);
  var msg={text:textValue,source:direction,status:'pending',requestId:requestId};chatLog.push(msg);pendingMessage=msg;renderChat();
  var status=document.getElementById('listenStatus');if(status){status.textContent='กำลังแปล…';status.classList.add('active')}
+ var instant=instantConversationResult(direction,textValue);
+ if(instant){window.onTranslationResult(instant,null,requestId);return}
  msg.timer=setTimeout(function(){if(pendingMessage!==msg)return;msg.status='error';msg.error='แปลใช้เวลานานกว่าปกติ ลองแบ่งข้อความให้สั้นลง';pendingMessage=null;renderChat();if(status){status.textContent='แปลไม่สำเร็จ ลองอีกครั้ง';status.classList.remove('active')}},120000);
  try{App.translate(textValue,direction,requestId)}catch(e){clearTimeout(msg.timer);msg.status='error';msg.error='เปิดบริการแปลไม่สำเร็จ';pendingMessage=null;renderChat();if(status){status.textContent=msg.error;status.classList.remove('active')}}
 }
