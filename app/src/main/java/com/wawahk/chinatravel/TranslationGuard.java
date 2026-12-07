@@ -219,7 +219,7 @@ final class TranslationGuard {
         }
         if (original.matches("(?s).*(?:ห้องน้ำ|ห้องสุขา|สุขา).*(?:ไปทางไหน|ไปยังไง|ไปอย่างไร|ทางไป).*")
                 && !TH_BATHING.matcher(original).find()) {
-            out=out.replaceFirst("^((?:你好|您好)[，, ]*)?(请问[，, ]*)?((?:公共|公用)?(?:洗手间|卫生间|厕所))(?:怎么走|往哪(?:儿|里)?走|该怎么走)"+punctuated,"$1$2$3怎么走？");
+            out=out.replaceFirst("^((?:你好|您好)[，, ]*)?(请问[，, ]*)?(?:去)?((?:公共|公用)?(?:洗手间|卫生间|厕所))(?:怎么走|(?:该)?往哪(?:儿|里|边)?走|该怎么走)"+punctuated,"$1$2$3怎么走？");
         }
         // Keep the separate verbs when someone explicitly says they consume both.
         if(JAY.matcher(original).find()&&original.matches("(?s).*(?:กิน|ดื่ม|ทาน)\\s*นม\\s*(?:กับ|และ)?\\s*ไข่.*")
