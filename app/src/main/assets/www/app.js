@@ -146,10 +146,11 @@ function sendText(text,speechLanguage){
  if(pendingMessage){if(pendingMessage.timer)clearTimeout(pendingMessage.timer);pendingMessage.status='error';pendingMessage.error='คำแปลก่อนหน้าตอบกลับช้า ยกเลิกคำขอเดิมแล้ว';pendingMessage=null}
  ocrRequestId='';
  var requestId='chat-'+Date.now()+'-'+Math.random().toString(36).slice(2);
- var msg={text:textValue,source:direction,status:'pending',requestId:requestId};chatLog.push(msg);pendingMessage=msg;renderChat();
- var status=document.getElementById('listenStatus');if(status){status.textContent='กำลังแปล…';status.classList.add('active')}
+ var msg={text:textValue,source:direction,status:'pending',requestId:requestId};chatLog.push(msg);pendingMessage=msg;
  var instant=speechLanguage===direction?instantConversationResult(direction,textValue):'';
  if(instant){window.onTranslationResult(instant,null,requestId);return}
+ renderChat();
+ var status=document.getElementById('listenStatus');if(status){status.textContent='กำลังแปล…';status.classList.add('active')}
  msg.timer=setTimeout(function(){if(pendingMessage!==msg)return;msg.status='error';msg.error='แปลใช้เวลานานกว่าปกติ ลองแบ่งข้อความให้สั้นลง';pendingMessage=null;renderChat();if(status){status.textContent='แปลไม่สำเร็จ ลองอีกครั้ง';status.classList.remove('active')}},120000);
  try{App.translate(textValue,direction,requestId)}catch(e){clearTimeout(msg.timer);msg.status='error';msg.error='เปิดบริการแปลไม่สำเร็จ';pendingMessage=null;renderChat();if(status){status.textContent=msg.error;status.classList.remove('active')}}
 }
@@ -160,7 +161,7 @@ function renderChat(){
    return '<article class="chatMessage"><small class="chatSource" dir="auto">'+escapeHTML(m.text)+'</small><div class="translatedText">'+escapeHTML(result)+'</div></article>';
  }).join('');
  var latest=box.lastElementChild;
- if(latest)box.scrollTop+=latest.getBoundingClientRect().top-box.getBoundingClientRect().top-2;
+ if(latest)requestAnimationFrame(function(){if(box.lastElementChild===latest)box.scrollTop+=latest.getBoundingClientRect().top-box.getBoundingClientRect().top-2;});
 }
 function saveChat(i){var m=chatLog[i];if(!m||!m.result)return;var cn=m.source==='th'?m.result:m.text,th=m.source==='th'?m.text:m.result;save(th,cn)}
 function escapeHTML(s){return String(s||'').replace(/[&<>"]/g,function(x){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[x]})}
