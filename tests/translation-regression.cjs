@@ -49,7 +49,7 @@ function setup(){
  App:{translate:(...a)=>calls.push(a),hideKeyboard(){}},calls};
  c.window.App=c.App;vm.createContext(c);vm.runInContext(runtime,c);return c;
 }
-test('all sentences including former exact matches are passed whole to the general engine from typed input and speech',()=>{
+test('typed and untagged speech use the general engine with whole original input',()=>{
  for(const [source,lang] of [...valid,...forward]){
   const c=setup();
   c.document.getElementById('messageInput').value=source;
@@ -64,4 +64,25 @@ test('all sentences including former exact matches are passed whole to the gener
 test('OCR uses the same complete native translation route',()=>{
  const c=setup();c.page=2;c.window.onOcrResult('菜单上写着不含牛奶和鸡蛋，但含芝麻。');
  assert.deepEqual(c.calls[0].slice(0,2),['菜单上写着不含牛奶和鸡蛋，但含芝麻。','zh']);
+});
+
+test('final speech fast path requires an exact whole sentence; rest stays on the general engine',()=>{
+ const c=setup();
+ for(const [source,lang,translation] of [
+  ['ห้องน้ำอยู่ที่ไหนคะ','th','请问，洗手间在哪里？'],
+  ['ฉันไม่กินผักฉุน 5 อย่าง','th','我不吃五辛。'],
+  ['可以刷信用卡吗？','zh','รับบัตรเครดิตไหม']]){
+   c.window.onSpeechResult(source,lang);
+   assert.equal(c.calls.length,0);
+   const msg=c.chatLog.at(-1);
+   assert.equal(msg.text,source);
+   assert.equal(msg.status,'done');
+   assert.equal(msg.result,translation);
+ }
+ for(const [source,lang] of [['ห้องน้ำอยู่ที่ไหนคะ แล้วขอทางไปสถานีด้วย','th'],['我食素，但可以吃鸡蛋。','zh'],...forward]){
+  const before=c.calls.length;
+  c.window.onSpeechResult(source,lang);
+  assert.equal(c.calls.length,before+1);
+  assert.deepEqual(c.calls.at(-1).slice(0,2),[source,lang]);
+ }
 });

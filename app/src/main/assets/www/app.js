@@ -148,7 +148,7 @@ function sendText(text,speechLanguage){
  var requestId='chat-'+Date.now()+'-'+Math.random().toString(36).slice(2);
  var msg={text:textValue,source:direction,status:'pending',requestId:requestId};chatLog.push(msg);pendingMessage=msg;renderChat();
  var status=document.getElementById('listenStatus');if(status){status.textContent='กำลังแปล…';status.classList.add('active')}
- var instant=instantConversationResult(direction,textValue);
+ var instant=speechLanguage===direction?instantConversationResult(direction,textValue):'';
  if(instant){window.onTranslationResult(instant,null,requestId);return}
  msg.timer=setTimeout(function(){if(pendingMessage!==msg)return;msg.status='error';msg.error='แปลใช้เวลานานกว่าปกติ ลองแบ่งข้อความให้สั้นลง';pendingMessage=null;renderChat();if(status){status.textContent='แปลไม่สำเร็จ ลองอีกครั้ง';status.classList.remove('active')}},120000);
  try{App.translate(textValue,direction,requestId)}catch(e){clearTimeout(msg.timer);msg.status='error';msg.error='เปิดบริการแปลไม่สำเร็จ';pendingMessage=null;renderChat();if(status){status.textContent=msg.error;status.classList.remove('active')}}
