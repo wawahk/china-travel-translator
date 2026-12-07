@@ -19,3 +19,10 @@ grep -F 'CHINA_TRAVEL_RESTROOM_AND_TOILET_TERMS=PASS' release/restroom-terms.txt
 adb shell am instrument -w -r -e class com.wawahk.chinatravel.DirectQualityBenchTest "$id.test/androidx.test.runner.AndroidJUnitRunner" | tee release/hymt-quality-test.txt
 adb logcat -d -s ChinaTravelBench:I > release/hymt-quality-log.txt
 cat release/hymt-quality-log.txt
+
+adb shell pm grant "$id" android.permission.RECORD_AUDIO
+adb shell am instrument -w -r -e class com.wawahk.chinatravel.SpeechFastPathTest "$id.test/androidx.test.runner.AndroidJUnitRunner" | tee release/android-speech-flow.txt
+grep -Fx 'OK (1 test)' release/android-speech-flow.txt
+! grep -E 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' release/android-speech-flow.txt
+adb logcat -d -s ChinaTravelQA:I | tee release/speech-flow-log.txt
+grep -F 'CHINA_TRAVEL_MANUAL_AND_AUTO_SPEECH_TRANSLATE=PASS' release/speech-flow-log.txt

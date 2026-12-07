@@ -38,7 +38,13 @@ public class MainActivity extends Activity {
  Uri cameraOutputUri,pendingGalleryUri;
  double liveX=.08,liveY=.29,liveW=.84,liveH=.265;
  double frac(double n,double fallback){return Double.isFinite(n)&&n>=0&&n<=1?n:fallback;}
- SpeechRecognizer speechRecognizer;
+ interface SpeechInput {void start(Intent intent);void stop();void dispose();}
+ SpeechInput speechInput;
+ final android.os.Handler speechHandler=new android.os.Handler(android.os.Looper.getMainLooper());
+ int speechTurn=0;
+ boolean speechFinishing=false, packWarmQueued=false;
+ Runnable speechTimeout;
+ java.util.function.Function<RecognitionListener,SpeechInput> speechFactory=this::androidSpeechInput;
  String pendingLanguage="th";
  final ExecutorService translations=Executors.newSingleThreadExecutor();
  final ExecutorService modelDownloads=Executors.newSingleThreadExecutor();
@@ -81,8 +87,10 @@ public class MainActivity extends Activity {
    if(clipboard!=null)clipboard.setPrimaryClip(android.content.ClipData.newPlainText("China Travel",s));
   });}
   @JavascriptInterface public void speak(String s){runOnUiThread(()->{if(tts!=null)tts.speak(s,TextToSpeech.QUEUE_FLUSH,null,"cn");});}
+  @JavascriptInterface public void finishSpeech(){runOnUiThread(()->finishSpeechCapture(true));}
   @JavascriptInterface public void listen(String lang){
    runOnUiThread(()->{
+    if(speechInput!=null)return;
     pendingLanguage=lang;
     if(Build.VERSION.SDK_INT>=23&&checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO},MIC_PERMISSION);
     else startSpeechRecognition();
@@ -174,28 +182,77 @@ public class MainActivity extends Activity {
    runOnUiThread(()->{modelDownloading=false;if(packProgress!=null){packProgress.dismiss();packProgress=null;}modelStatus(result);});
   });
  }
+ SpeechInput androidSpeechInput(RecognitionListener listener){
+  if(!SpeechRecognizer.isRecognitionAvailable(this))return null;
+  SpeechRecognizer input=SpeechRecognizer.createSpeechRecognizer(this);
+  input.setRecognitionListener(listener);
+  return new SpeechInput(){
+   public void start(Intent intent){input.startListening(intent);}
+   public void stop(){input.stopListening();}
+   public void dispose(){input.destroy();}
+  };
+ }
+ void warmSpeechPack(){
+  if(packWarmQueued||translations.isShutdown())return;
+  File model=modelPack.forTranslation();
+  if(!model.isFile())return;
+  packWarmQueued=true;
+  translations.execute(()->{
+   try{translator.prepare(model);}catch(java.io.IOException|RuntimeException|LinkageError e){
+    runOnUiThread(()->packWarmQueued=false);
+   }
+  });
+ }
+ void clearSpeech(){
+  ++speechTurn;
+  if(speechTimeout!=null){speechHandler.removeCallbacks(speechTimeout);speechTimeout=null;}
+  SpeechInput old=speechInput;speechInput=null;speechFinishing=false;
+  if(old!=null)old.dispose();
+ }
+ void finishSpeechCapture(boolean manual){
+  if(speechInput==null||speechFinishing)return;
+  speechFinishing=true;
+  sendSpeechStatus("กำลังถอดเสียง…");
+  final int turn=speechTurn;
+  speechTimeout=()->{
+   if(turn!=speechTurn)return;
+   clearSpeech();sendSpeechError("ถอดเสียงใช้เวลานานเกินไป ลองพูดอีกครั้งหรือพิมพ์แทน");
+  };
+  speechHandler.postDelayed(speechTimeout,8000);
+  if(manual)try{speechInput.stop();}catch(RuntimeException e){
+   clearSpeech();sendSpeechError("จบการบันทึกเสียงไม่สำเร็จ ลองอีกครั้ง");
+  }
+ }
  void startSpeechRecognition(){
-  if(!SpeechRecognizer.isRecognitionAvailable(this)){sendSpeechError("เครื่องนี้ไม่มีบริการรู้จำเสียง กรุณาตรวจสอบบริการเสียงของ Android");return;}
+  if(speechInput!=null)return;
+  final int turn=++speechTurn;
+  final String language=pendingLanguage;
   try{
-   if(speechRecognizer!=null){speechRecognizer.cancel();speechRecognizer.destroy();}
-   speechRecognizer=SpeechRecognizer.createSpeechRecognizer(this);
-   speechRecognizer.setRecognitionListener(new RecognitionListener(){
-    public void onReadyForSpeech(Bundle b){sendSpeechStatus("กำลังฟัง… พูดได้เลย");}
-    public void onBeginningOfSpeech(){sendSpeechStatus("ได้ยินเสียงแล้ว กำลังฟัง…");}
+   speechInput=speechFactory.apply(new RecognitionListener(){
+    public void onReadyForSpeech(Bundle b){if(turn==speechTurn&&!speechFinishing)sendSpeechStatus("กำลังฟัง… แตะอีกครั้งเมื่อพูดจบ");}
+    public void onBeginningOfSpeech(){}
     public void onRmsChanged(float r){}
     public void onBufferReceived(byte[] b){}
-    public void onEndOfSpeech(){sendSpeechStatus("กำลังแปลงเสียงเป็นข้อความ…");}
-    public void onError(int e){sendSpeechError(speechErrorText(e));}
-    public void onResults(Bundle b){ArrayList<String> a=b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);String s=a==null||a.isEmpty()?"":a.get(0);if(s.isEmpty())sendSpeechError("ไม่ได้ยินคำพูดชัดเจน ลองพูดใกล้ไมค์อีกครั้ง");else web.post(()->web.evaluateJavascript("window.onSpeechResult("+JSONObject.quote(s)+")",null));}
+    public void onEndOfSpeech(){if(turn==speechTurn)finishSpeechCapture(false);}
+    public void onError(int e){if(turn==speechTurn){clearSpeech();sendSpeechError(speechErrorText(e));}}
+    public void onResults(Bundle b){
+     if(turn!=speechTurn)return;
+     ArrayList<String> items=b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+     String s=items==null||items.isEmpty()||items.get(0)==null?"":items.get(0).trim();
+     clearSpeech();
+     if(s.isEmpty())sendSpeechError("ไม่ได้ยินคำพูดชัดเจน ลองพูดใกล้ไมค์อีกครั้ง");
+     else if(!isDestroyed())web.evaluateJavascript("window.onSpeechResult("+JSONObject.quote(s)+","+JSONObject.quote(language)+")",null);
+    }
     public void onPartialResults(Bundle b){}
     public void onEvent(int e,Bundle b){}
    });
-   Intent i=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-   i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-   i.putExtra(RecognizerIntent.EXTRA_LANGUAGE,pendingLanguage.equals("zh")?"zh-CN":"th-TH");
-   i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS,true);
-   speechRecognizer.startListening(i);
-  }catch(Exception e){sendSpeechError("เปิดไมโครโฟนไม่ได้ กรุณาตรวจสิทธิ์ไมโครโฟนและบริการเสียง");}
+   if(speechInput==null){clearSpeech();sendSpeechError("เครื่องนี้ไม่มีบริการรู้จำเสียง กรุณาตรวจสอบบริการเสียงของ Android");return;}
+   Intent intent=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+   intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+   intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE,"zh".equals(language)?"zh-CN":"th-TH");
+   speechInput.start(intent);
+   warmSpeechPack();
+  }catch(RuntimeException e){clearSpeech();sendSpeechError("เปิดไมโครโฟนไม่ได้ กรุณาตรวจสิทธิ์ไมโครโฟนและบริการเสียง");}
  }
  String speechErrorText(int e){
   if(e==SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS)return "กรุณาอนุญาตใช้ไมโครโฟน";
@@ -332,6 +389,6 @@ public class MainActivity extends Activity {
  @Override protected void onPause(){stopLive();super.onPause();}
  @Override protected void onResume(){super.onResume();if(liveWanted&&checkSelfPermission(android.Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED)root.post(()->startLive());}
  public void onBackPressed(){if(web!=null)web.evaluateJavascript("window.backPage()",null);}
- protected void onDestroy(){if(speechRecognizer!=null){speechRecognizer.cancel();speechRecognizer.destroy();}if(packProgress!=null){packProgress.dismiss();packProgress=null;}modelDownloads.shutdownNow();translations.execute(()->translator.close());translations.shutdown();if(tts!=null){tts.stop();tts.shutdown();}super.onDestroy();}
+ protected void onDestroy(){clearSpeech();if(packProgress!=null){packProgress.dismiss();packProgress=null;}modelDownloads.shutdownNow();translations.execute(()->translator.close());translations.shutdown();if(tts!=null){tts.stop();tts.shutdown();}super.onDestroy();}
 }
 

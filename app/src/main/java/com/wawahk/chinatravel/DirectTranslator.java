@@ -10,16 +10,19 @@ final class DirectTranslator implements AutoCloseable {
     private static synchronized void ensureLibrary() {
         if (!loaded) { System.loadLibrary("chinatravel_hymt"); loaded = true; }
     }
-    synchronized String translate(File model, String source, String text) throws IOException {
-        if (!"th".equals(source) && !"zh".equals(source)) throw new IOException("Unsupported source language");
-        if (text == null || text.trim().isEmpty()) return "";
-        if (text.codePointCount(0, text.length()) > 1300) throw new IOException("ข้อความยาวเกินไป ให้แบ่งเป็นช่วงสั้น ๆ แล้วลองใหม่");
+    synchronized void prepare(File model) throws IOException {
         if (!model.isFile()) throw new IOException("ยังไม่มีชุดแปลไทย–จีน ดาวน์โหลด 1.35 GB ในหน้าตั้งค่าก่อน");
         ensureLibrary();
         final String path=model.getAbsolutePath();
         if (handle!=0&&!path.equals(loadedModel)) close();
         if (handle==0) {handle=nativeOpen(path);loadedModel=path;}
         if (handle==0) throw new IOException("เปิดชุดภาษาไม่สำเร็จ");
+    }
+    synchronized String translate(File model, String source, String text) throws IOException {
+        if (!"th".equals(source) && !"zh".equals(source)) throw new IOException("Unsupported source language");
+        if (text == null || text.trim().isEmpty()) return "";
+        if (text.codePointCount(0, text.length()) > 1300) throw new IOException("ข้อความยาวเกินไป ให้แบ่งเป็นช่วงสั้น ๆ แล้วลองใหม่");
+        prepare(model);
         if (model.length()==DirectModelPack.BYTES) return generateHy3(source,text);
         String prepared = TranslationGuard.normalizedDietInput(source,TranslationGuard.neutralizeControlSyntax(text));
         TranslationGuard.Protected input = TranslationGuard.protect(source, prepared);

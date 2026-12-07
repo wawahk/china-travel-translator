@@ -109,15 +109,34 @@ function setSource(lang){
  ['fromName','toName','inputLang','resultLang'].forEach(function(id,i){var e=document.getElementById(id);if(e){e.textContent=names[i%2];e.setAttribute('lang-length',names[i%2]==='จีนกลาง'?'long':'short')}});
 }
 function swapSource(){setSource(sourceLang==='th'?'zh':'th')}
-function listen(){if(!window.App)return;var s=document.getElementById('listenStatus'),b=document.getElementById('micButton');if(s){s.textContent='กำลังเตรียมไมโครโฟน…';s.classList.add('active')}if(b)b.classList.add('recording');App.listen(sourceLang)}
+var speechState='idle';
+function paintSpeechButton(){
+ var b=document.getElementById('micButton');if(!b)return;
+ b.classList.toggle('recording',speechState!=='idle');
+ b.setAttribute('aria-label',speechState==='listening'?'จบการพูดและแปล':'พูดเพื่อแปล');
+}
+function listen(){
+ if(!window.App||speechState==='finishing')return;
+ var s=document.getElementById('listenStatus');
+ if(s)s.classList.add('active');
+ if(speechState==='listening'){
+  speechState='finishing';paintSpeechButton();
+  if(s)s.textContent='กำลังถอดเสียง…';
+  try{App.finishSpeech()}catch(e){window.onSpeechError('จบการบันทึกเสียงไม่สำเร็จ ลองอีกครั้ง')}
+  return;
+ }
+ speechState='listening';paintSpeechButton();
+ if(s)s.textContent='กำลังเตรียมไมโครโฟน…';
+ try{App.listen(sourceLang)}catch(e){window.onSpeechError('เปิดไมโครโฟนไม่ได้')}
+}
 function sendTyped(){var input=document.getElementById('messageInput'),value=input.value.trim();if(!value)return;input.value='';input.blur();try{if(window.App&&typeof App.hideKeyboard==='function')App.hideKeyboard()}catch(e){}sendText(value)}
 function sendPreset(text){setSource('th');sendText(text)}
 function normalizePhrase(text){return String(text||'').normalize('NFC').toLowerCase().replace(/[\s\u200B-\u200D\uFEFF\u00A0.,!?;:，。！？、…“”‘’（）()\[\]{}]/g,'')}
 function addHistory(cn,th){translationHistory.unshift({cn:cn,th:th,time:new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})});if(translationHistory.length>200)translationHistory.length=200;try{localStorage.setItem('history',JSON.stringify(translationHistory))}catch(e){translationHistory=translationHistory.slice(0,50);try{localStorage.setItem('history',JSON.stringify(translationHistory))}catch(ignore){}}}function saveToHistory(m,result){var cn=m.source==='th'?result:m.text,th=m.source==='th'?m.text:result;addHistory(cn,th)}
-function sendText(text){
+function sendText(text,speechLanguage){
  var textValue=String(text||'').trim();if(!textValue)return;
  var hasThai=/[\u0E01-\u0E5B]/.test(textValue), hasChinese=/[\u3400-\u9FFF\uF900-\uFAFF]/.test(textValue);
- var direction=hasThai===hasChinese?sourceLang:(hasThai?'th':'zh');
+ var direction=speechLanguage==='th'||speechLanguage==='zh'?speechLanguage:(hasThai===hasChinese?sourceLang:(hasThai?'th':'zh'));
  if(pendingMessage){if(pendingMessage.timer)clearTimeout(pendingMessage.timer);pendingMessage.status='error';pendingMessage.error='คำแปลก่อนหน้าตอบกลับช้า ยกเลิกคำขอเดิมแล้ว';pendingMessage=null}
  ocrRequestId='';
  var requestId='chat-'+Date.now()+'-'+Math.random().toString(36).slice(2);
@@ -140,9 +159,9 @@ function escapeHTML(s){return String(s||'').replace(/[&<>"]/g,function(x){return
 function speakEncoded(s){App.speak(decodeURIComponent(s))}
 function saveEncoded(th,cn){save(decodeURIComponent(th),decodeURIComponent(cn))}
 window.lastSpoken='';
-window.onSpeechResult=function(s){var b=document.getElementById('micButton');if(b)b.classList.remove('recording');var status=document.getElementById('listenStatus');if(status){status.textContent=s?'ได้ยินแล้ว กำลังแปลเสียง…':'ไม่ได้ยินเสียงพูด ลองอีกครั้ง';status.classList.toggle('active',!!s)}if(s)sendText(s)};
-window.onSpeechError=function(message){var b=document.getElementById('micButton'),status=document.getElementById('listenStatus');if(b)b.classList.remove('recording');if(status){status.textContent=message;status.classList.add('active')}};
-window.onListeningStatus=function(message){var status=document.getElementById('listenStatus');if(status)status.textContent=message};
+window.onSpeechResult=function(s,lang){speechState='idle';paintSpeechButton();if(s)sendText(s,lang)};
+window.onSpeechError=function(message){speechState='idle';paintSpeechButton();var status=document.getElementById('listenStatus');if(status){status.textContent=message;status.classList.add('active')}};
+window.onListeningStatus=function(message){if(speechState==='idle')return;if(message==='กำลังถอดเสียง…'){speechState='finishing';paintSpeechButton()}var status=document.getElementById('listenStatus');if(status)status.textContent=message};
 window.onTranslationResult=function(out,error,requestId){if(requestId&&requestId===ocrRequestId){var raw=ocrText;ocrText='';ocrRequestId='';if(error){dialog('<h2>อ่านข้อความแล้ว</h2><div class="card">'+escapeHTML(raw)+'</div><p>'+escapeHTML(error)+'</p>');return}showOcrTranslation(raw,out);return}if(!pendingMessage||pendingMessage.requestId!==requestId)return;var m=pendingMessage;if(m.timer)clearTimeout(m.timer);m.status=error?'error':'done';m.error=error||'';m.result=out||'';pendingMessage=null;renderChat();if(!error)saveToHistory(m,m.result);var s=document.getElementById('listenStatus');if(s){s.textContent=error?'แปลไม่สำเร็จ: '+error:'แปลเรียบร้อย';s.classList.remove('active')}};
 function showTranslation(cn,th){addHistory(cn,th);dialog('<h2>คำแปล</h2><div class="card"><b>'+escapeHTML(th)+'</b><hr>'+escapeHTML(cn)+'</div><button class="btn" onclick="speakEncoded(\''+encodeURIComponent(cn)+'\')">🔊 ฟังเสียงจีน</button> <button class="btn" onclick="saveEncoded(\''+encodeURIComponent(th)+'\',\''+encodeURIComponent(cn)+'\')">♡ บันทึก</button>')}
 function save(th,cn){th=String(th||'').trim();cn=String(cn||'').trim();if(!th||!cn)return;saved=readList('saved');var exists=saved.some(function(x){return String(x.th||x.t||'').trim()===th&&String(x.cn||'').trim()===cn});if(!exists){saved.unshift({th:th,cn:cn,time:new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})});try{localStorage.setItem('saved',JSON.stringify(saved))}catch(e){toast('พื้นที่บันทึกรายการโปรดเต็ม')}}toast('บันทึกประโยคแล้ว • '+saved.length+' รายการ')}
