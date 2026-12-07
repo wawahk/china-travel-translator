@@ -157,7 +157,8 @@ final class TranslationGuard {
         StringBuilder prompt = new StringBuilder();
         // Context-sensitive glossary guidance, never a substring substitution.
         if(thai) {
-            if(input.text.contains("ห้องน้ำ"))prompt.append("ห้องน้ำสาธารณะ = 公共洗手间; ห้องอาบน้ำ = 浴室.\n");
+            if(TH_RESTROOM.matcher(input.text).find())prompt.append("For ห้องน้ำ as a restroom use 洗手间; for a public restroom use 公共洗手间 only if stated. A separate bathing room is 浴室.\n");
+            if(TH_TOILET.matcher(input.text).find())prompt.append("For สุขา or ห้องสุขา use 厕所, without adding details.\n");
             if(JAY.matcher(input.text).find())prompt.append("For an explicit eating-เจ expression use 食素, keeping its subject and whether it is negated.\n");
             if(FIVE_SOURCE.matcher(input.text).find())prompt.append("Translate the five pungent plants as 五辛.\n");
             if(input.text.contains("เมนูเจ"))prompt.append("For เมนูเจ use 素食菜单 only where stated.\n");
@@ -183,7 +184,7 @@ final class TranslationGuard {
         m.appendTail(restored);
         if(i!=input.markers.size()||restored.toString().toUpperCase(Locale.ROOT).contains("ZXAMOUNT"))throw markerError();
         out=resolveExplicitPublicToilet(from, input.text, restored.toString());
-        if ("th".equals(from)) out=spokenMandarin(input.text,out);
+        if ("th".equals(from)) out=spokenMandarin(input.text,preferRestroomTerm(input.text,out));
         Pattern target=Pattern.compile("th".equals(from)?"\\p{IsHan}":"[\\u0E01-\\u0E5B]");
         if(out.isEmpty()||(!target.matcher(out).find() && input.text.matches("(?s).*\\p{L}.*")))throw new IOException("ตรวจภาษาในคำแปลไม่ได้ ลองแบ่งข้อความแล้วแปลใหม่");
         verifyNoAddedKana(input.text, out);
@@ -228,6 +229,15 @@ final class TranslationGuard {
         return out;
     }
 
+    private static final Pattern TH_RESTROOM = Pattern.compile("ห้องน้ำ");
+    private static final Pattern TH_TOILET = Pattern.compile("ห้องสุขา|สุขา(?!ภิบาล)");
+    private static final Pattern ZH_RESTROOM = Pattern.compile("洗手[间間]|[卫衛]生[间間]|[厕廁]所");
+    private static String preferRestroomTerm(String source, String target) {
+        boolean restroom=TH_RESTROOM.matcher(source).find(), toilet=TH_TOILET.matcher(source).find();
+        // Do not collapse two distinct referents, names quoted in Chinese, or bath/toilet ambiguity.
+        if(restroom==toilet || TH_BATHING.matcher(source).find() || ZH_RESTROOM.matcher(source).find()) return target;
+        return ZH_RESTROOM.matcher(target).replaceAll(restroom?"洗手间":"厕所");
+    }
     // Thai explicitly names an accessible public toilet, rather than an unknown bathroom.
     // Correct a single wrong referent only when there is no competing bathing-room context.
     private static final Pattern PUBLIC_TOILET = Pattern.compile("ห้องน้ำสาธารณะ|สุขาสาธารณะ|ห้องสุขาสาธารณะ");

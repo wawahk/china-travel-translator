@@ -62,7 +62,12 @@ public class DirectRouteTest {
             has(charge,"ฝน","โทรศัพท์");
             assertEquals("这个多少钱？",send(a,"อันนี้ราคาเท่าไหร่"));
             String directions=send(a,"ห้องน้ำไปทางไหน");
-            assertTrue(directions,directions.matches("(?:请问[，, ]*)?(?:洗手间|卫生间|厕所)怎么走？"));
+            assertTrue(directions,directions.matches("(?:请问[，, ]*)?洗手间怎么走？"));
+            String location=send(a,"ห้องน้ำอยู่ที่ไหน");
+            assertTrue(location,location.contains("洗手间") && location.contains("哪") && !location.contains("卫生间"));
+            String toilet=send(a,"สุขาไปทางไหน");
+            assertTrue(toilet,toilet.contains("厕所") && toilet.contains("怎么走") && !toilet.contains("卫生间"));
+            android.util.Log.i("ChinaTravelQA","CHINA_TRAVEL_RESTROOM_AND_TOILET_TERMS=PASS");
             String simpleMoney=send(a,"อันนี้ราคา 5 หยวน");
             assertTrue(simpleMoney,simpleMoney.matches("这个(?:是)?(?:5|五)元[。.]?"));
             String bag=send(a,"ช่วยถือกระเป๋าให้หน่อย ฉันจะไปซื้อขวดน้ำตรงหัวมุมแล้วกลับมา");
@@ -78,7 +83,7 @@ public class DirectRouteTest {
             String permission=send(a,"这道菜可以加鸡蛋，但不能加蒜。");
             assertTrue(permission,permission.contains("ไข่")&&permission.contains("กระเทียม")&&(permission.contains("ไม่")||permission.contains("ห้าม")));
             String restroom=send(a,"ขอโทษนะคะ ห้องน้ำสาธารณะใกล้สถานีรถไฟอยู่ทางซ้ายหรือขวา");
-            assertTrue(restroom,restroom.contains("洗手间")||restroom.contains("厕所"));
+            assertTrue(restroom,restroom.contains("洗手间"));
             assertTrue(restroom,restroom.contains("左")&&restroom.contains("右"));
             String amount=send(a,"这张票现在要150元，明天才会降价。");
             assertTrue(amount,amount.contains("150 หยวน"));
